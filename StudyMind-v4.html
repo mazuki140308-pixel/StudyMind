@@ -1,0 +1,2867 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#6366f1">
+<title>StudyMind — Hỗ Trợ Học Tập Thông Minh</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+/* =========================================================
+   VARIABLES
+   ========================================================= */
+:root {
+  --font: 'Plus Jakarta Sans', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --p: #6366f1;
+  --p2: #8b5cf6;
+  --teal: #14b8a6;
+  --rose: #f43f5e;
+  --amber: #f59e0b;
+  --green: #10b981;
+  --r-xl: 18px; --r-2xl: 24px; --r-3xl: 32px;
+  --ease: all 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+
+[data-theme="light"] {
+  --bg: linear-gradient(135deg,#eef2ff 0%,#f0fdf4 40%,#fdf4ff 75%,#fff7ed 100%);
+  --bg-fixed: #f0f2ff;
+  --card: rgba(255,255,255,0.72);
+  --card-s: rgba(255,255,255,0.90);
+  --glass: rgba(255,255,255,0.55);
+  --glass-h: rgba(255,255,255,0.82);
+  --hdr: rgba(255,255,255,0.8);
+  --bdr: rgba(99,102,241,0.14);
+  --bdr-s: rgba(99,102,241,0.32);
+  --tx: #1e1b4b; --tx2: #4c4882; --tx3: #9897c4;
+  --sh: 0 4px 24px rgba(99,102,241,0.10);
+  --sh-l: 0 12px 48px rgba(99,102,241,0.16);
+  --sh-glow: 0 0 30px rgba(99,102,241,0.18);
+  --inp: rgba(255,255,255,0.85);
+  --cb: rgba(255,255,255,0.82);
+  --cb-bdr: rgba(99,102,241,0.18);
+  --sb: rgba(99,102,241,0.25);
+  --modal-bg: rgba(15,15,40,0.55);
+}
+
+[data-theme="dark"] {
+  --bg: linear-gradient(135deg,#0c0b18 0%,#0e1117 40%,#110e1f 75%,#0d1210 100%);
+  --bg-fixed: #0c0b18;
+  --card: rgba(255,255,255,0.05);
+  --card-s: rgba(255,255,255,0.09);
+  --glass: rgba(255,255,255,0.04);
+  --glass-h: rgba(255,255,255,0.09);
+  --hdr: rgba(12,11,24,0.88);
+  --bdr: rgba(99,102,241,0.2);
+  --bdr-s: rgba(99,102,241,0.42);
+  --tx: #e8e7ff; --tx2: #a9a8d4; --tx3: #6360a0;
+  --sh: 0 4px 24px rgba(0,0,0,0.35);
+  --sh-l: 0 12px 48px rgba(0,0,0,0.50);
+  --sh-glow: 0 0 30px rgba(99,102,241,0.22);
+  --inp: rgba(255,255,255,0.07);
+  --cb: rgba(255,255,255,0.06);
+  --cb-bdr: rgba(99,102,241,0.22);
+  --sb: rgba(99,102,241,0.38);
+  --modal-bg: rgba(5,5,15,0.75);
+}
+
+/* =========================================================
+   RESET & BASE
+   ========================================================= */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;
+  /* Fluid font: 13px mobile → 15px desktop, tự động scale theo viewport */
+  font-size:clamp(13px, 0.8vw + 10px, 16px);
+  -webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-family:var(--font);background:var(--bg);background-attachment:fixed;color:var(--tx);min-height:100vh;overflow-x:hidden;transition:background 0.4s,color 0.3s;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+/* iOS Safari fix: background-attachment:fixed broken → use pseudo-element instead */
+body::before{
+  content:'';position:fixed;inset:0;z-index:-1;
+  background:var(--bg);
+}
+img,video,canvas{max-width:100%;display:block}
+button,input,textarea,select{-webkit-appearance:none;appearance:none}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--sb);border-radius:10px}
+a{text-decoration:none;color:inherit}
+button{font-family:var(--font);cursor:pointer;border:none;outline:none;touch-action:manipulation}
+input,textarea,select{font-family:var(--font);outline:none}
+
+/* =========================================================
+   GLASS CARD BASE
+   ========================================================= */
+.gc{
+  background:var(--card);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--bdr);
+  border-radius:var(--r-2xl);
+  box-shadow:var(--sh);
+  transition:var(--ease);
+  overflow:hidden;
+}
+/* Fallback for browsers without backdrop-filter support */
+@supports not (backdrop-filter:blur(1px)){
+  [data-theme="light"] .gc{background:rgba(255,255,255,0.95)}
+  [data-theme="dark"] .gc{background:#1a1830}
+  [data-theme="light"] .hdr{background:rgba(255,255,255,0.98)}
+  [data-theme="dark"] .hdr{background:#0f0e1f}
+}
+.gc:hover{border-color:var(--bdr-s);box-shadow:var(--sh-l)}
+
+/* =========================================================
+   HEADER
+   ========================================================= */
+.hdr{
+  background:var(--hdr);
+  backdrop-filter:blur(24px);
+  -webkit-backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--bdr);
+  height:58px;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;
+  position:sticky;top:0;z-index:200;
+  box-shadow:var(--sh);
+}
+.logo{display:flex;align-items:center;gap:9px}
+.logo-mark{
+  width:34px;height:34px;border-radius:10px;
+  background:linear-gradient(135deg,var(--p),var(--p2));
+  display:flex;align-items:center;justify-content:center;font-size:17px;
+  box-shadow:0 4px 14px rgba(99,102,241,0.38);
+}
+.logo-wrap{display:flex;flex-direction:column;gap:0}
+.logo-name{font-size:17px;font-weight:800;letter-spacing:-0.5px;
+  background:linear-gradient(135deg,var(--p),var(--p2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.logo-tag{font-size:9.5px;font-weight:500;color:var(--tx3);text-transform:uppercase;letter-spacing:1px;margin-top:-1px}
+
+.hdr-center{display:flex;align-items:center;gap:16px}
+.session-chip{
+  padding:5px 14px;border-radius:20px;
+  background:var(--glass);border:1px solid var(--bdr);
+  backdrop-filter:blur(12px);
+  display:flex;align-items:center;gap:8px;font-size:12px;
+}
+.session-dot{width:7px;height:7px;border-radius:50%;background:#ccc;transition:var(--ease)}
+.session-dot.live{background:var(--green);box-shadow:0 0 0 3px rgba(16,185,129,0.25);animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.45}}
+.session-timer{font-family:var(--mono);font-size:16px;font-weight:600;color:var(--p);letter-spacing:2px;min-width:64px;text-align:center}
+.session-label{color:var(--tx3);font-size:11px;font-weight:500}
+
+.hdr-right{display:flex;align-items:center;gap:8px}
+.ibtn{
+  width:36px;height:36px;border-radius:11px;
+  border:1px solid var(--bdr);background:var(--glass);
+  backdrop-filter:blur(12px);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:16px;color:var(--tx2);transition:var(--ease);
+}
+.ibtn:hover{background:var(--glass-h);border-color:var(--bdr-s);transform:scale(1.06)}
+
+/* =========================================================
+   PAGE LAYOUT
+   ========================================================= */
+.page{padding:16px;display:flex;flex-direction:column;gap:16px;max-width:1920px;margin:0 auto}
+
+/* TOP ROW */
+.top-row{display:grid;grid-template-columns:1fr 2fr;gap:16px;min-height:420px}
+
+/* BOTTOM ROW */
+.bot-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+/* =========================================================
+   CAMERA PANEL
+   ========================================================= */
+.cam-panel{display:flex;flex-direction:column;gap:0}
+
+.cam-header{
+  padding:12px 16px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--bdr);
+}
+.cam-title{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--tx)}
+.cam-title .ci{
+  width:26px;height:26px;border-radius:8px;
+  background:rgba(99,102,241,0.13);
+  display:flex;align-items:center;justify-content:center;font-size:13px;
+}
+
+.cam-wrap{
+  position:relative;
+  background:#08071a;
+  flex:1;min-height:200px;
+  overflow:hidden;
+}
+#videoEl{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1);opacity:0;transition:opacity 0.5s}
+#videoEl.active{opacity:1}
+#overlayCanvas{position:absolute;top:0;left:0;width:100%;height:100%;transform:scaleX(-1);pointer-events:none}
+
+.cam-placeholder{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  background:linear-gradient(135deg,#0e0d20,#18162e);
+  transition:opacity 0.4s;
+}
+.cam-placeholder.hidden{opacity:0;pointer-events:none}
+.cp-icon{font-size:44px;opacity:0.35}
+.cp-text{color:rgba(255,255,255,0.35);font-size:12px}
+
+/* focus badge overlay */
+.focus-badge{
+  position:absolute;top:10px;left:10px;
+  padding:5px 12px;border-radius:20px;font-size:11px;font-weight:700;font-family:var(--mono);
+  backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.15);color:#fff;
+  transition:var(--ease);pointer-events:none;
+}
+.focus-badge.focused{background:rgba(16,185,129,0.75)}
+.focus-badge.distracted{background:rgba(244,63,94,0.78);animation:pr 1.1s infinite}
+.focus-badge.idle{background:rgba(80,80,120,0.7)}
+@keyframes pr{0%,100%{box-shadow:0 0 0 0 rgba(244,63,94,.5)}50%{box-shadow:0 0 0 8px rgba(244,63,94,0)}}
+
+/* EAR / eye badges */
+.cam-badges{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:5px;pointer-events:none}
+.mini-badge{
+  padding:4px 9px;border-radius:12px;font-size:10px;font-family:var(--mono);font-weight:600;
+  backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.12);color:#fff;text-align:right;
+}
+
+/* =========================================================
+   FOCUS WIDGET
+   ========================================================= */
+.focus-widget{
+  padding:12px 14px;
+  background:rgba(99,102,241,0.06);
+  border-top:1px solid var(--bdr);
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;
+}
+.fw-item{text-align:center}
+.fw-lbl{font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--tx3);margin-bottom:3px}
+.fw-val{
+  font-family:var(--mono);font-size:18px;font-weight:700;
+  background:linear-gradient(135deg,var(--p),var(--p2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.fw-bar-bg{height:3px;background:var(--bdr);border-radius:2px;margin-top:4px;overflow:hidden}
+.fw-bar{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--p),var(--teal));transition:width .5s ease}
+
+/* cam actions */
+.cam-actions{padding:10px 14px;display:flex;gap:8px;border-top:1px solid var(--bdr)}
+.btn-cam-toggle{
+  flex:1;padding:8px;border-radius:12px;font-size:12px;font-weight:700;
+  background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;
+  box-shadow:0 4px 14px rgba(99,102,241,0.32);transition:var(--ease);
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.btn-cam-toggle:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(99,102,241,0.45)}
+.btn-cam-toggle.stop{background:linear-gradient(135deg,var(--rose),#e11d48)}
+
+/* =========================================================
+   START SESSION MODAL
+   ========================================================= */
+.modal-overlay{
+  position:fixed;inset:0;z-index:500;
+  background:var(--modal-bg);
+  backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity 0.3s;
+}
+.modal-overlay.show{opacity:1;pointer-events:all}
+.modal-box{
+  background:var(--card-s);
+  backdrop-filter:blur(28px);
+  -webkit-backdrop-filter:blur(28px);
+  border:1px solid var(--bdr-s);
+  border-radius:var(--r-3xl);
+  box-shadow:var(--sh-l),var(--sh-glow);
+  padding:24px 22px;
+  width:min(460px,94vw);
+  max-height:90dvh;
+  overflow-y:auto;
+  animation:slideUp 0.35s cubic-bezier(0.34,1.56,0.64,1) both;
+  -webkit-overflow-scrolling:touch;
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px) scale(0.96)}to{opacity:1;transform:none}}
+.modal-title{font-size:20px;font-weight:800;margin-bottom:4px;
+  background:linear-gradient(135deg,var(--p),var(--p2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.modal-sub{font-size:12px;color:var(--tx3);margin-bottom:20px}
+
+.subject-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.sub-chip{
+  padding:9px 6px;border-radius:14px;border:1.5px solid var(--bdr);
+  background:var(--glass);text-align:center;font-size:12px;font-weight:600;
+  cursor:pointer;transition:var(--ease);color:var(--tx2);
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+}
+.sub-chip span:first-child{font-size:20px}
+.sub-chip:hover{border-color:var(--p);color:var(--p)}
+.sub-chip.selected{
+  border-color:var(--p);
+  background:rgba(99,102,241,0.12);
+  color:var(--p);
+  box-shadow:0 0 0 3px rgba(99,102,241,0.14);
+}
+
+.custom-sub-wrap{margin-bottom:20px}
+.custom-sub-wrap label{font-size:11px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.7px;display:block;margin-bottom:6px}
+.custom-sub-input{
+  width:100%;padding:9px 14px;border-radius:12px;
+  border:1.5px solid var(--bdr);background:var(--inp);
+  color:var(--tx);font-size:13px;transition:var(--ease);
+}
+.custom-sub-input:focus{border-color:var(--p);box-shadow:0 0 0 3px rgba(99,102,241,0.12)}
+.custom-sub-input::placeholder{color:var(--tx3)}
+
+.btn-start{
+  width:100%;padding:13px;border-radius:14px;
+  font-size:14px;font-weight:800;letter-spacing:.3px;
+  background:linear-gradient(135deg,var(--p),var(--p2));
+  color:#fff;box-shadow:0 5px 20px rgba(99,102,241,0.35);
+  transition:var(--ease);opacity:0.4;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn-start.ready{opacity:1;pointer-events:all}
+.btn-start.ready:hover{transform:translateY(-1px);box-shadow:0 8px 28px rgba(99,102,241,0.5)}
+
+/* =========================================================
+   TOP RIGHT PANEL (stats + chart + tasks)
+   ========================================================= */
+.tr-panel{display:flex;flex-direction:column;gap:14px}
+
+/* 4 stat cards */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+
+.scard{
+  background:var(--card);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--bdr);border-radius:var(--r-2xl);
+  padding:14px 15px;box-shadow:var(--sh);transition:var(--ease);position:relative;overflow:hidden;
+}
+.scard::after{
+  content:'';position:absolute;top:-24px;right:-24px;
+  width:64px;height:64px;border-radius:50%;opacity:.07;
+}
+.scard:nth-child(1)::after{background:var(--p)}
+.scard:nth-child(2)::after{background:var(--rose)}
+.scard:nth-child(3)::after{background:var(--teal)}
+.scard:nth-child(4)::after{background:var(--amber)}
+.scard:hover{transform:translateY(-2px);box-shadow:var(--sh-l);border-color:var(--bdr-s)}
+.sc-ico{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;margin-bottom:8px}
+.sc-ico.p{background:rgba(99,102,241,.13)}
+.sc-ico.r{background:rgba(244,63,94,.13)}
+.sc-ico.t{background:rgba(20,184,166,.13)}
+.sc-ico.a{background:rgba(245,158,11,.13)}
+.sc-val{font-family:var(--mono);font-size:21px;font-weight:700;color:var(--tx);line-height:1;margin-bottom:3px}
+.sc-lbl{font-size:10px;color:var(--tx3);font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+.sc-sub{font-size:10px;font-weight:600;font-family:var(--mono);position:absolute;bottom:11px;right:13px}
+
+/* chart + log row */
+.chart-log-row{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}
+
+.section-hdr{padding:12px 16px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between}
+.s-title{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--tx)}
+.s-title .si{width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px}
+.s-badge{font-size:10px;font-weight:600;padding:2px 9px;border-radius:20px;font-family:var(--mono)}
+
+.chart-body{padding:12px 16px;height:clamp(120px,18vw,160px);position:relative}
+.chart-body canvas{width:100%!important;height:100%!important}
+
+.log-body{max-height:160px;overflow-y:auto;padding:6px 12px}
+.log-item{
+  display:flex;align-items:flex-start;gap:8px;
+  padding:6px 0;border-bottom:1px solid var(--bdr);font-size:11.5px;
+}
+.log-item:last-child{border:none}
+.log-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.log-dot.phone{background:var(--rose)}
+.log-dot.away{background:var(--amber)}
+.log-dot.drowsy{background:var(--p2)}
+.log-dot.eyes{background:var(--teal)}
+.log-t{font-family:var(--mono);font-size:10px;color:var(--tx3);min-width:44px}
+.log-d{color:var(--tx2);flex:1;line-height:1.4}
+.log-dur{font-family:var(--mono);font-size:10px;color:var(--tx3)}
+
+/* task panel */
+.task-panel{display:flex;flex-direction:column}
+.task-body{padding:10px 14px;flex:1}
+.task-input-row{display:flex;gap:7px;margin-bottom:10px}
+.task-inp{
+  flex:1;padding:7px 12px;border-radius:11px;
+  border:1.5px solid var(--bdr);background:var(--inp);
+  color:var(--tx);font-size:12px;transition:var(--ease);
+}
+.task-inp:focus{border-color:var(--p);box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.task-inp::placeholder{color:var(--tx3)}
+
+.btn-add-task{
+  padding:7px 13px;border-radius:11px;
+  background:rgba(99,102,241,.12);border:1.5px solid var(--bdr);
+  color:var(--p);font-size:12px;font-weight:700;transition:var(--ease);
+}
+.btn-add-task:hover{background:var(--p);color:#fff;border-color:var(--p)}
+
+.task-list{max-height:120px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.task-item{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 10px;border-radius:10px;
+  background:var(--glass);border:1px solid var(--bdr);font-size:12px;
+  transition:var(--ease);
+}
+.task-item.done{opacity:.5}
+.task-item.done .t-text{text-decoration:line-through;color:var(--tx3)}
+.task-cb{width:16px;height:16px;border-radius:5px;border:1.5px solid var(--bdr);cursor:pointer;
+  flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;transition:var(--ease)}
+.task-cb.checked{background:var(--green);border-color:var(--green);color:#fff}
+.t-text{flex:1;color:var(--tx2)}
+.t-del{font-size:10px;color:var(--tx3);cursor:pointer;padding:2px 4px;border-radius:4px;transition:var(--ease)}
+.t-del:hover{color:var(--rose)}
+
+.task-footer{padding:10px 14px;border-top:1px solid var(--bdr);display:flex;gap:7px;align-items:center}
+.task-progress-wrap{flex:1}
+.task-progress-lbl{font-size:10px;color:var(--tx3);margin-bottom:3px}
+.task-progress-bg{height:5px;background:var(--bdr);border-radius:3px;overflow:hidden}
+.task-progress-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--teal));border-radius:3px;transition:width .4s ease;width:0%}
+
+.btn-done{
+  padding:8px 16px;border-radius:12px;font-size:12px;font-weight:800;
+  background:linear-gradient(135deg,var(--green),var(--teal));color:#fff;
+  box-shadow:0 4px 14px rgba(16,185,129,.3);transition:var(--ease);
+  display:flex;align-items:center;gap:5px;
+}
+.btn-done:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(16,185,129,.45)}
+
+/* =========================================================
+   BOTTOM LEFT: CHATBOT
+   ========================================================= */
+.chat-panel{display:flex;flex-direction:column;height:480px;min-height:380px}
+
+.chat-messages{
+  flex:1;overflow-y:auto;padding:14px;
+  display:flex;flex-direction:column;gap:10px;min-height:0;
+}
+.chat-msg{display:flex;gap:7px;animation:fadeUp .28s ease}
+.chat-msg.user{flex-direction:row-reverse}
+@keyframes fadeUp{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.chat-av{
+  width:28px;height:28px;border-radius:9px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:13px;
+  background:var(--glass);border:1px solid var(--bdr);margin-top:2px;
+}
+.chat-msg.user .chat-av{background:linear-gradient(135deg,var(--p),var(--p2));border:none}
+.chat-bubble{
+  max-width:80%;padding:9px 13px;border-radius:15px;font-size:12.5px;line-height:1.55;
+}
+.chat-msg.user .chat-bubble{
+  background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;
+  border-bottom-right-radius:4px;box-shadow:0 3px 12px rgba(99,102,241,.28);
+}
+.chat-msg.bot .chat-bubble{
+  background:var(--cb);border:1px solid var(--cb-bdr);
+  color:var(--tx);border-bottom-left-radius:4px;backdrop-filter:blur(12px);
+}
+.chat-msg.bot .chat-bubble.warn{
+  background:rgba(244,63,94,.08);border-color:rgba(244,63,94,.3);
+}
+.chat-time{font-size:9.5px;color:var(--tx3);margin-top:3px;font-family:var(--mono);padding:0 2px}
+.chat-msg.user .chat-time{text-align:right}
+
+.chat-quick{
+  padding:8px 14px;display:flex;gap:5px;flex-wrap:wrap;
+  border-top:1px solid var(--bdr);border-bottom:1px solid var(--bdr);
+}
+.q-btn{
+  padding:4px 11px;border-radius:20px;border:1px solid var(--bdr);
+  background:var(--glass);color:var(--tx2);font-size:11px;font-weight:500;
+  cursor:pointer;transition:var(--ease);backdrop-filter:blur(8px);
+}
+.q-btn:hover{background:var(--p);color:#fff;border-color:var(--p);transform:translateY(-1px)}
+
+.chat-inp-area{padding:10px 14px;display:flex;gap:7px;align-items:flex-end}
+.chat-ta{
+  flex:1;padding:9px 13px;border-radius:13px;
+  border:1.5px solid var(--bdr);background:var(--inp);
+  color:var(--tx);font-size:12.5px;resize:none;
+  backdrop-filter:blur(12px);transition:var(--ease);line-height:1.4;max-height:90px;
+}
+.chat-ta::placeholder{color:var(--tx3)}
+.chat-ta:focus{border-color:var(--p);box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+.chat-send{
+  width:38px;height:38px;border-radius:11px;
+  background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;font-size:15px;
+  cursor:pointer;transition:var(--ease);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 3px 12px rgba(99,102,241,.32);flex-shrink:0;
+}
+.chat-send:hover{transform:scale(1.07);box-shadow:0 5px 18px rgba(99,102,241,.48)}
+.chat-send:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+.groq-setup{
+  padding:16px;display:flex;flex-direction:column;gap:8px;
+  border-bottom:1px solid var(--bdr);
+  background:rgba(99,102,241,.04);
+}
+.groq-lbl{font-size:11px;font-weight:700;color:var(--tx2);display:flex;align-items:center;gap:5px}
+.groq-inp-row{display:flex;gap:7px}
+.groq-key-inp{
+  flex:1;padding:7px 12px;border-radius:10px;
+  border:1.5px solid var(--bdr);background:var(--inp);
+  color:var(--tx);font-size:12px;transition:var(--ease);
+  font-family:var(--mono);
+}
+.groq-key-inp:focus{border-color:var(--p);box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.groq-key-inp::placeholder{color:var(--tx3)}
+.groq-hint{
+  font-size:10.5px;color:var(--tx3);
+  padding:5px 10px;border-radius:9px;
+  background:rgba(99,102,241,.06);border:1px solid var(--bdr);
+  line-height:1.5;
+}
+.groq-hint b{color:var(--p);font-weight:700}
+
+.btn-get-key{
+  display:flex;align-items:center;gap:4px;
+  padding:7px 12px;border-radius:10px;
+  border:1.5px solid rgba(245,158,11,.35);
+  background:rgba(245,158,11,.10);
+  color:var(--amber);font-size:11px;font-weight:700;
+  cursor:pointer;transition:var(--ease);
+  text-decoration:none;white-space:nowrap;
+  font-family:var(--font);
+}
+.btn-get-key:hover{
+  background:var(--amber);color:#fff;
+  border-color:var(--amber);transform:translateY(-1px);
+  box-shadow:0 4px 12px rgba(245,158,11,.35);
+}
+
+.btn-connect{
+  padding:7px 14px;border-radius:10px;
+  background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;
+  font-size:11px;font-weight:700;transition:var(--ease);
+}
+.btn-connect:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(99,102,241,.4)}
+.groq-status{font-size:10px;color:var(--tx3)}
+.groq-status.ok{color:var(--green)}
+.groq-status.err{color:var(--rose)}
+
+/* typing indicator */
+.typing-dots{display:flex;gap:3px;padding:8px 12px}
+.typing-dots span{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--tx3);display:inline-block;
+  animation:tdot .9s infinite;
+}
+.typing-dots span:nth-child(2){animation-delay:.15s}
+.typing-dots span:nth-child(3){animation-delay:.3s}
+@keyframes tdot{0%,80%,100%{transform:scale(0.6);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+/* =========================================================
+   BOTTOM RIGHT: PERFORMANCE & PIE
+   ========================================================= */
+.perf-panel{display:flex;flex-direction:column;gap:14px}
+
+.perf-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pcard{
+  background:var(--card);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--bdr);border-radius:var(--r-xl);
+  padding:12px 14px;box-shadow:var(--sh);transition:var(--ease);
+  display:flex;flex-direction:column;gap:4px;
+}
+.pcard:hover{transform:translateY(-2px);box-shadow:var(--sh-l);border-color:var(--bdr-s)}
+.pc-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--tx3);font-weight:600}
+.pc-val{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--tx)}
+.pc-sub{font-size:10px;color:var(--tx3)}
+
+/* distraction breakdown */
+.dist-break{padding:12px 16px}
+.db-row{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.db-lbl{font-size:11px;color:var(--tx2);min-width:90px;font-weight:500}
+.db-bar-bg{flex:1;height:7px;background:var(--bdr);border-radius:4px;overflow:hidden}
+.db-bar{height:100%;border-radius:4px;transition:width .6s ease;min-width:2px}
+.db-cnt{font-family:var(--mono);font-size:11px;font-weight:600;min-width:24px;text-align:right}
+
+/* session history + pie */
+.history-pie-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+.history-list{max-height:min(220px,40dvh);overflow-y:auto;padding:6px 12px;-webkit-overflow-scrolling:touch}
+.hist-item{
+  display:flex;align-items:center;gap:9px;
+  padding:7px 8px;border-radius:11px;
+  border:1px solid var(--bdr);background:var(--glass);
+  margin-bottom:6px;font-size:11.5px;transition:var(--ease);cursor:pointer;
+}
+.hist-item:hover{background:var(--glass-h);border-color:var(--bdr-s)}
+.hist-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.hist-sub{font-weight:700;color:var(--tx);min-width:60px;font-size:12px}
+.hist-time{font-family:var(--mono);font-size:10px;color:var(--tx3);margin-right:auto}
+.hist-dur{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--p)}
+
+.pie-wrap{padding:12px 16px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.pie-chart-wrap{position:relative;width:140px;height:140px;flex-shrink:0}
+#pieChart{width:100%!important;height:100%!important}
+.pie-legend{display:flex;flex-direction:column;gap:5px;width:100%}
+.pie-leg-item{display:flex;align-items:center;gap:7px;font-size:11px}
+.pie-leg-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.pie-leg-lbl{color:var(--tx2);flex:1}
+.pie-leg-pct{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--tx3)}
+
+/* =========================================================
+   SESSION COMPLETE MODAL
+   ========================================================= */
+.complete-modal{
+  position:fixed;inset:0;z-index:600;
+  background:var(--modal-bg);backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .3s;
+}
+.complete-modal.show{opacity:1;pointer-events:all}
+.cm-box{
+  background:var(--card-s);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);
+  border:1px solid var(--bdr-s);border-radius:var(--r-3xl);
+  box-shadow:var(--sh-l),var(--sh-glow);
+  padding:24px 20px;width:min(500px,95vw);
+  animation:slideUp .35s cubic-bezier(.34,1.56,.64,1) both;
+  max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+}
+.cm-emoji{font-size:48px;text-align:center;margin-bottom:10px;display:block}
+.cm-title{font-size:20px;font-weight:800;text-align:center;margin-bottom:4px;
+  background:linear-gradient(135deg,var(--p),var(--p2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.cm-motive{
+  font-size:14px;font-style:italic;color:var(--tx2);text-align:center;
+  margin-bottom:18px;padding:10px 16px;
+  background:rgba(99,102,241,.07);border-radius:14px;border:1px solid var(--bdr);
+  line-height:1.55;
+}
+.cm-stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.cm-stat{
+  background:var(--glass);border:1px solid var(--bdr);border-radius:14px;
+  padding:10px 8px;text-align:center;
+}
+.cm-stat-val{font-family:var(--mono);font-size:18px;font-weight:700;
+  background:linear-gradient(135deg,var(--p),var(--p2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.cm-stat-lbl{font-size:10px;color:var(--tx3);font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+
+.cm-ai-wrap{
+  background:rgba(99,102,241,.06);border:1px solid var(--bdr);
+  border-radius:14px;padding:12px 14px;margin-bottom:14px;
+  font-size:12.5px;color:var(--tx2);line-height:1.6;
+}
+.cm-ai-wrap h4{font-size:12px;font-weight:700;color:var(--tx);margin-bottom:6px;display:flex;align-items:center;gap:5px}
+
+.cm-actions{display:flex;gap:8px}
+.cm-btn{
+  flex:1;padding:11px;border-radius:14px;font-size:13px;font-weight:700;
+  cursor:pointer;transition:var(--ease);border:none;
+}
+.cm-btn.primary{
+  background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;
+  box-shadow:0 4px 16px rgba(99,102,241,.32);
+}
+.cm-btn.secondary{
+  background:var(--glass);border:1.5px solid var(--bdr);color:var(--tx2);
+}
+.cm-btn:hover{transform:translateY(-1px)}
+
+/* switch subject btn */
+.btn-switch-sub{
+  padding:8px 13px;border-radius:12px;font-size:12px;font-weight:700;
+  background:rgba(245,158,11,.12);border:1.5px solid rgba(245,158,11,.28);
+  color:var(--amber);transition:var(--ease);
+  display:flex;align-items:center;gap:5px;
+}
+.btn-switch-sub:hover{background:var(--amber);color:#fff;border-color:var(--amber);transform:translateY(-1px)}
+
+/* segment history items */
+.hist-session-group{
+  margin-bottom:8px;
+  border:1px solid var(--bdr);border-radius:14px;overflow:hidden;
+  transition:var(--ease);
+}
+.hist-session-hdr{
+  display:flex;align-items:center;gap:8px;
+  padding:7px 10px;background:var(--glass);
+  cursor:pointer;font-size:11.5px;font-weight:700;
+  border-bottom:1px solid var(--bdr);
+  transition:var(--ease);
+}
+.hist-session-hdr:hover{background:var(--glass-h)}
+.hist-session-hdr .hsh-date{color:var(--tx3);font-family:var(--mono);font-size:10px;margin-right:auto}
+.hist-session-hdr .hsh-total{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--p)}
+.hist-session-hdr .hsh-toggle{color:var(--tx3);font-size:10px;transition:transform .3s}
+.hist-session-group.open .hsh-toggle{transform:rotate(180deg)}
+
+.hist-segments{display:none}
+.hist-session-group.open .hist-segments{display:block}
+
+.hist-seg{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 12px;border-bottom:1px solid var(--bdr);
+  font-size:11px;
+}
+.hist-seg:last-child{border:none}
+.hist-seg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.hist-seg-sub{font-weight:700;color:var(--tx);min-width:70px}
+.hist-seg-range{color:var(--tx3);font-family:var(--mono);font-size:10px;flex:1}
+.hist-seg-dur{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--p)}
+
+/* =========================================================
+   API GUIDE BAR (sticky footer desktop / modal mobile)
+   ========================================================= */
+.api-guide-bar{
+  background:var(--card);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-top:1px solid var(--bdr);
+  padding:9px 20px;
+  position:sticky;bottom:0;z-index:90;
+  box-shadow:0 -4px 20px rgba(99,102,241,0.07);
+  transition:var(--ease);
+}
+.agb-inner{
+  max-width:1920px;margin:0 auto;
+  display:flex;align-items:center;gap:12px;
+}
+.agb-icon{font-size:18px;flex-shrink:0}
+.agb-content{flex:1;min-width:0}
+.agb-title{
+  font-size:11px;font-weight:700;color:var(--tx);
+  margin-bottom:4px;display:flex;align-items:center;gap:6px;
+}
+.agb-badge{
+  font-size:9px;padding:1px 7px;border-radius:20px;
+  background:rgba(16,185,129,.13);color:var(--green);
+  font-weight:700;letter-spacing:.5px;
+}
+.agb-steps{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.agb-step{
+  display:flex;align-items:center;gap:5px;
+  font-size:10.5px;color:var(--tx2);
+  background:var(--glass);border:1px solid var(--bdr);
+  border-radius:8px;padding:3px 8px;white-space:nowrap;
+}
+.agb-step b{color:var(--p);font-weight:700}
+.step-num{
+  width:15px;height:15px;border-radius:50%;
+  background:linear-gradient(135deg,var(--p),var(--p2));
+  color:#fff;font-size:8px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.agb-sep{font-size:10px;color:var(--tx3);flex-shrink:0;opacity:.5}
+.agb-close{
+  width:24px;height:24px;border-radius:7px;
+  border:1px solid var(--bdr);background:var(--glass);
+  color:var(--tx3);font-size:10px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:var(--ease);
+}
+.agb-close:hover{background:rgba(244,63,94,.15);color:var(--rose);border-color:rgba(244,63,94,.3)}
+
+/* Nút "?" nổi trên mobile để mở guide */
+.agb-fab{
+  display:none;
+  position:fixed;bottom:18px;right:18px;z-index:300;
+  width:46px;height:46px;border-radius:50%;
+  background:linear-gradient(135deg,var(--p),var(--p2));
+  color:#fff;font-size:18px;font-weight:800;
+  box-shadow:0 4px 18px rgba(99,102,241,0.45);
+  border:none;cursor:pointer;align-items:center;justify-content:center;
+  transition:var(--ease);
+}
+.agb-fab:hover{transform:scale(1.1)}
+
+/* Modal overlay cho mobile */
+.agb-modal-overlay{
+  display:none;position:fixed;inset:0;z-index:400;
+  background:var(--modal-bg);backdrop-filter:blur(8px);
+  align-items:flex-end;justify-content:center;
+  padding:0;
+}
+.agb-modal-overlay.show{display:flex}
+.agb-modal-sheet{
+  background:var(--card-s);
+  backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);
+  border:1px solid var(--bdr-s);
+  border-radius:24px 24px 0 0;
+  padding:20px 18px 32px;
+  width:100%;max-width:540px;
+  animation:slideUpSheet .3s cubic-bezier(0.34,1.2,0.64,1) both;
+}
+@keyframes slideUpSheet{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.agb-modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.agb-modal-title{font-size:15px;font-weight:800;color:var(--tx);display:flex;align-items:center;gap:7px}
+.agb-modal-close{
+  width:30px;height:30px;border-radius:9px;
+  border:1px solid var(--bdr);background:var(--glass);
+  color:var(--tx3);font-size:12px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:var(--ease);
+}
+.agb-modal-close:hover{background:rgba(244,63,94,.15);color:var(--rose)}
+.agb-modal-steps{display:flex;flex-direction:column;gap:10px}
+.agb-modal-step{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:10px 12px;border-radius:12px;
+  background:var(--glass);border:1px solid var(--bdr);
+  font-size:13px;color:var(--tx2);line-height:1.5;
+}
+.agb-modal-step .step-num{
+  width:22px;height:22px;font-size:10px;flex-shrink:0;margin-top:1px;
+}
+.agb-modal-step b{color:var(--p)}
+
+@media(max-width:900px){
+  .agb-steps{gap:3px}
+  .agb-sep{display:none}
+  .agb-step{font-size:10px;padding:2px 7px}
+}
+
+/* =========================================================
+   RESPONSIVE — DESKTOP LARGE (1400px+): default above
+   ========================================================= */
+
+/* =========================================================
+   RESPONSIVE — DESKTOP MEDIUM (1200px)
+   ========================================================= */
+@media(max-width:1280px){
+  .top-row{grid-template-columns:1fr 1.8fr}
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+  .chart-log-row{grid-template-columns:1.2fr 1fr}
+}
+
+/* =========================================================
+   RESPONSIVE — TABLET LANDSCAPE (1024px)
+   ========================================================= */
+@media(max-width:1024px){
+  html{font-size:clamp(12.5px, 1.3vw + 9px, 14px)}
+  .top-row{grid-template-columns:1fr 1.5fr;min-height:auto}
+  .bot-row{grid-template-columns:1fr 1fr}
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+  .chart-log-row{grid-template-columns:1fr}
+  .history-pie-row{grid-template-columns:1fr 1fr}
+  .chat-panel{height:420px}
+  .perf-cards{grid-template-columns:repeat(3,1fr)}
+  .session-label{display:none}
+  .logo-tag{display:none}
+}
+
+/* =========================================================
+   RESPONSIVE — TABLET PORTRAIT (768px)
+   ========================================================= */
+@media(max-width:900px){
+  html{font-size:clamp(13px, 1.8vw + 8.5px, 14.5px)}
+  .page{padding:12px;gap:12px}
+
+  /* Stack top row: camera full width, then stats */
+  .top-row{
+    grid-template-columns:1fr;
+    grid-template-rows:auto auto;
+    min-height:auto;
+  }
+
+  /* Camera: fixed ratio, không quá cao */
+  .cam-panel .cam-wrap{aspect-ratio:16/9;height:auto}
+
+  /* Stats → 2 cột */
+  .stat-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+
+  /* Chart + log: stack */
+  .chart-log-row{grid-template-columns:1fr;gap:10px}
+
+  /* Bot row: stack */
+  .bot-row{grid-template-columns:1fr;gap:12px}
+
+  /* Chat panel: auto height thay vì fixed */
+  .chat-panel{height:auto;min-height:380px}
+  .chat-messages{max-height:280px}
+
+  /* Perf cards: 3 → 2 cột */
+  .perf-cards{grid-template-columns:repeat(2,1fr)}
+
+  /* History + pie: stack */
+  .history-pie-row{grid-template-columns:1fr}
+
+  /* Pie chart: nhỏ lại */
+  .pie-wrap{flex-direction:row;gap:14px;align-items:flex-start}
+  .pie-chart-wrap{width:110px;height:110px;flex-shrink:0}
+
+  /* Header: ẩn label phiên học */
+  .session-label{display:none}
+  .hdr-center .session-chip{gap:6px}
+
+  /* API guide: stack thành cột */
+  .agb-steps{flex-direction:column;align-items:flex-start;gap:4px}
+  .agb-sep{display:none}
+  .agb-step{white-space:normal}
+}
+
+/* =========================================================
+   RESPONSIVE — MOBILE LARGE (600px)
+   ========================================================= */
+@media(max-width:600px){
+  html{font-size:clamp(13.5px, 3.5vw + 6px, 15px)}
+  .page{padding:8px;gap:10px}
+
+  /* Header compact */
+  .hdr{padding:0 12px;height:52px}
+  .logo-tag{display:none}
+  .logo-name{font-size:15px}
+  .session-timer{font-size:14px;letter-spacing:1px;min-width:52px}
+  .session-label{display:none}
+  .hdr-center{gap:8px}
+
+  /* Stats: 2 cột nhỏ */
+  .stat-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+  .scard{padding:10px 12px}
+  .sc-val{font-size:18px}
+
+  /* Cards subject modal: 2 cột */
+  .subject-grid{grid-template-columns:repeat(2,1fr);gap:6px}
+  .modal-box{padding:20px 16px;border-radius:24px}
+  .modal-title{font-size:17px}
+
+  /* Camera placeholder text nhỏ */
+  .cp-icon{font-size:36px}
+
+  /* Focus widget: 3 cột giữ nguyên nhưng text nhỏ */
+  .fw-val{font-size:15px}
+
+  /* Chat */
+  .chat-panel{min-height:320px}
+  .chat-messages{max-height:220px}
+  .chat-bubble{font-size:12px;padding:8px 11px}
+
+  /* Perf cards: 1 hàng 3 cột nhỏ */
+  .perf-cards{grid-template-columns:repeat(3,1fr);gap:7px}
+  .pcard{padding:9px 10px}
+  .pc-val{font-size:15px}
+
+  /* Pie wrap: nhỏ lại */
+  .pie-chart-wrap{width:90px;height:90px}
+
+  /* Dist breakdown labels ngắn hơn */
+  .db-lbl{min-width:80px;font-size:10px}
+
+  /* API guide: ẩn bar desktop, hiện FAB nút "?" */
+  .api-guide-bar{display:none!important}
+  .agb-fab{display:flex!important}
+
+  /* Switch/done buttons */
+  .btn-switch-sub span,.btn-cam-toggle span,.btn-done span{display:none}
+  .btn-switch-sub,.btn-cam-toggle,.btn-done{padding:8px 12px}
+
+  /* Complete modal */
+  .cm-box{padding:20px 16px}
+  .cm-stats-grid{grid-template-columns:repeat(2,1fr)}
+
+  /* Session chip: timer only */
+  .session-chip .session-dot{display:none}
+}
+
+/* =========================================================
+   RESPONSIVE — MOBILE SMALL (400px)
+   ========================================================= */
+@media(max-width:400px){
+  html{font-size:clamp(12.5px, 4vw + 4px, 14px)}
+  .page{padding:6px;gap:8px}
+
+  .stat-grid{grid-template-columns:repeat(2,1fr);gap:6px}
+  .scard{padding:9px 10px}
+  .sc-val{font-size:16px}
+
+  .subject-grid{grid-template-columns:repeat(2,1fr);gap:5px}
+  .sub-chip{padding:7px 4px;font-size:11px}
+
+  .perf-cards{grid-template-columns:repeat(2,1fr)}
+
+  .pie-chart-wrap{width:80px;height:80px}
+  .pie-legend{font-size:10px}
+
+  .cm-stats-grid{grid-template-columns:repeat(2,1fr)}
+
+  .groq-inp-row{flex-wrap:wrap}
+  .groq-inp-row .groq-key-inp{width:100%}
+  .btn-get-key,.btn-connect{flex:1}
+
+  .agb-steps{display:none}
+  .agb-title{font-size:10px;margin-bottom:0}
+}
+
+/* =========================================================
+   TOUCH & HOVER ADJUSTMENTS
+   ========================================================= */
+@media(hover:none){
+  /* Disable hover transforms on touch devices */
+  .gc:hover{transform:none}
+  .scard:hover{transform:none}
+  .pcard:hover{transform:none}
+  .ibtn:hover{transform:none}
+  .btn-cam-toggle:hover{transform:none}
+  .btn-switch-sub:hover{transform:none}
+  .btn-done:hover{transform:none}
+  .btn-start.ready:hover{transform:none}
+  .btn-get-key:hover{transform:none}
+  .q-btn:hover{transform:none}
+}
+
+/* iOS Safari: prevent auto-zoom on input focus */
+@media(hover:none) and (pointer:coarse){
+  input,textarea,select,.chat-ta,.task-inp,.groq-key-inp,.custom-sub-input{
+    font-size:max(16px,1em)!important;
+  }
+}
+
+/* =========================================================
+   SAFE AREA (iPhone notch / home indicator)
+   ========================================================= */
+@supports(padding-bottom:env(safe-area-inset-bottom)){
+  .api-guide-bar{
+    padding-bottom:calc(9px + env(safe-area-inset-bottom));
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ======================================================
+     HEADER
+     ====================================================== -->
+<header class="hdr">
+  <div class="logo">
+    <div class="logo-mark">🧠</div>
+    <div class="logo-wrap">
+      <span class="logo-name">StudyMind</span>
+      <span class="logo-tag">Hỗ trợ học tập thông minh</span>
+    </div>
+  </div>
+
+  <div class="hdr-center">
+    <div class="session-chip" id="sessionChip">
+      <div class="session-dot" id="sessionDot"></div>
+      <span class="session-label" id="sessionLabel">Chưa bắt đầu</span>
+      <span class="session-timer" id="sessionTimer">00:00:00</span>
+    </div>
+  </div>
+
+  <div class="hdr-right">
+    <span style="font-size:11px;font-weight:600;color:var(--tx3)" id="currentSubject"></span>
+    <button class="ibtn" id="themeBtn" title="Đổi giao diện">🌙</button>
+  </div>
+</header>
+
+<!-- ======================================================
+     MAIN PAGE
+     ====================================================== -->
+<div class="page">
+
+  <!-- TOP ROW -->
+  <div class="top-row">
+
+    <!-- CAMERA PANEL (1/3) -->
+    <div class="gc cam-panel">
+      <div class="cam-header">
+        <div class="cam-title">
+          <div class="ci">📷</div>
+          <span>Camera giám sát</span>
+        </div>
+        <span class="s-badge" id="camStatusBadge"
+          style="background:rgba(99,102,241,.1);color:var(--p)">Tắt</span>
+      </div>
+
+      <div class="cam-wrap">
+        <div class="cam-placeholder" id="camPlaceholder">
+          <div class="cp-icon">📷</div>
+          <p>Camera chưa bật</p>
+        </div>
+        <video id="videoEl" autoplay muted playsinline></video>
+        <canvas id="overlayCanvas"></canvas>
+        <div class="focus-badge idle" id="focusBadge">⚫ Chờ...</div>
+        <div class="cam-badges">
+          <div class="mini-badge" id="earBadge" style="background:rgba(20,184,166,.65)">EAR –</div>
+          <div class="mini-badge" id="yawBadge" style="background:rgba(245,158,11,.65)">YAW –</div>
+        </div>
+      </div>
+
+      <!-- Focus Widget -->
+      <div class="focus-widget">
+        <div class="fw-item">
+          <div class="fw-lbl">Tập trung</div>
+          <div class="fw-val" id="fwFocus">--%</div>
+          <div class="fw-bar-bg"><div class="fw-bar" id="fwFocusBar" style="width:0%"></div></div>
+        </div>
+        <div class="fw-item">
+          <div class="fw-lbl">EAR</div>
+          <div class="fw-val" id="fwEar">-.--</div>
+          <div class="fw-bar-bg"><div class="fw-bar" id="fwEarBar" style="width:0%;background:linear-gradient(90deg,var(--teal),var(--p))"></div></div>
+        </div>
+        <div class="fw-item">
+          <div class="fw-lbl">Xao nhãng</div>
+          <div class="fw-val" id="fwDist">0</div>
+          <div class="fw-bar-bg"><div class="fw-bar" id="fwDistBar" style="width:0%;background:linear-gradient(90deg,var(--rose),var(--amber))"></div></div>
+        </div>
+      </div>
+
+      <div class="cam-actions">
+        <button class="btn-cam-toggle" id="camToggleBtn">
+          📷 <span>Bật camera</span>
+        </button>
+        <button class="btn-switch-sub" id="switchSubBtn" style="display:none">
+          🔄 <span>Đổi môn</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- TOP RIGHT (2/3) -->
+    <div class="tr-panel">
+
+      <!-- 4 STAT CARDS -->
+      <div class="stat-grid">
+        <div class="scard">
+          <div class="sc-ico p">⏱️</div>
+          <div class="sc-val" id="statTime">00:00</div>
+          <div class="sc-lbl">Tổng thời gian</div>
+          <div class="sc-sub" style="color:var(--p)" id="statTimeSub">Phiên hiện tại</div>
+        </div>
+        <div class="scard">
+          <div class="sc-ico r">🚨</div>
+          <div class="sc-val" id="statDist">0</div>
+          <div class="sc-lbl">Số lần xao nhãng</div>
+          <div class="sc-sub" style="color:var(--rose)" id="statDistSub">Hôm nay: 0</div>
+        </div>
+        <div class="scard">
+          <div class="sc-ico t">🎯</div>
+          <div class="sc-val" id="statFocus">--%</div>
+          <div class="sc-lbl">Tỉ lệ tập trung</div>
+          <div class="sc-sub" style="color:var(--teal)" id="statFocusSub">Tốt</div>
+        </div>
+        <div class="scard">
+          <div class="sc-ico a">📚</div>
+          <div class="sc-val" id="statSubjects">0</div>
+          <div class="sc-lbl">Số môn đã học</div>
+          <div class="sc-sub" style="color:var(--amber)" id="statSubjectsSub">Phiên này</div>
+        </div>
+      </div>
+
+      <!-- CHART + LOG ROW -->
+      <div class="chart-log-row">
+        <!-- Hour Chart -->
+        <div class="gc" style="display:flex;flex-direction:column">
+          <div class="section-hdr">
+            <div class="s-title">
+              <div class="si" style="background:rgba(99,102,241,.12)">📊</div>
+              <span>Biểu đồ tập trung theo giờ</span>
+            </div>
+            <span class="s-badge" id="chartBadge"
+              style="background:rgba(99,102,241,.1);color:var(--p);font-family:var(--mono)">Live</span>
+          </div>
+          <div class="chart-body">
+            <canvas id="hourChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Distraction Log -->
+        <div class="gc" style="display:flex;flex-direction:column">
+          <div class="section-hdr">
+            <div class="s-title">
+              <div class="si" style="background:rgba(244,63,94,.12)">🔔</div>
+              <span>Nhật ký xao nhãng</span>
+            </div>
+            <span class="s-badge" id="logCount"
+              style="background:rgba(244,63,94,.1);color:var(--rose)">0</span>
+          </div>
+          <div class="log-body" id="distractionLog">
+            <div style="text-align:center;color:var(--tx3);font-size:11px;padding:20px 0">
+              Chưa có xao nhãng nào 🎉
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TASK PANEL -->
+      <div class="gc task-panel">
+        <div class="section-hdr">
+          <div class="s-title">
+            <div class="si" style="background:rgba(16,185,129,.12)">✅</div>
+            <span>Nhiệm vụ học tập</span>
+          </div>
+          <span class="s-badge" id="taskCountBadge"
+            style="background:rgba(16,185,129,.1);color:var(--green);font-family:var(--mono)">0/0</span>
+        </div>
+        <div class="task-body">
+          <div class="task-input-row">
+            <input class="task-inp" id="taskInp" placeholder="Nhập nhiệm vụ học tập..." maxlength="80">
+            <button class="btn-add-task" id="addTaskBtn">+ Thêm</button>
+          </div>
+          <div class="task-list" id="taskList">
+            <div style="text-align:center;color:var(--tx3);font-size:11px;padding:12px 0">
+              Thêm nhiệm vụ để bắt đầu học 📝
+            </div>
+          </div>
+        </div>
+        <div class="task-footer">
+          <div class="task-progress-wrap">
+            <div class="task-progress-lbl" id="taskProgressLbl">Tiến độ: 0/0 nhiệm vụ</div>
+            <div class="task-progress-bg">
+              <div class="task-progress-fill" id="taskProgressFill"></div>
+            </div>
+          </div>
+          <button class="btn-done" id="doneBtn">
+            🏁 <span>Hoàn thành</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM ROW -->
+  <div class="bot-row">
+
+    <!-- CHATBOT (1/2 left) -->
+    <div class="gc chat-panel">
+      <div class="section-hdr">
+        <div class="s-title">
+          <div class="si" style="background:rgba(139,92,246,.12)">🤖</div>
+          <span>Trợ lý AI StudyMind</span>
+        </div>
+        <span class="s-badge" id="groqStatusBadge"
+          style="background:rgba(99,102,241,.1);color:var(--p)">Chưa kết nối</span>
+      </div>
+
+      <!-- Groq API Setup -->
+      <div class="groq-setup" id="groqSetup">
+        <div class="groq-lbl">
+          🔑 Groq API Key
+          <span style="font-size:9px;color:var(--tx3);font-weight:400">• Miễn phí · Không cần thẻ tín dụng</span>
+        </div>
+        <div class="groq-inp-row">
+          <input class="groq-key-inp" type="password" id="groqKeyInp" placeholder="gsk_...">
+          <a href="https://console.groq.com/keys" target="_blank" rel="noopener" class="btn-get-key" title="Mở Groq Console để lấy API Key miễn phí">
+            🔗 Lấy API
+          </a>
+          <button class="btn-connect" id="groqConnectBtn">Kết nối</button>
+        </div>
+        <div class="groq-hint">
+          <span>💡 Nhấn <b>Lấy API</b> → Đăng nhập Groq → Chọn <b>Create API Key</b> → Copy → Dán vào ô trên</span>
+        </div>
+        <div class="groq-status" id="groqStatus">Nhập API key để bật trợ lý AI</div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-msg bot">
+          <div class="chat-av">🤖</div>
+          <div>
+            <div class="chat-bubble">
+              👋 Xin chào! Tôi là trợ lý AI của StudyMind. Kết nối Groq API để bắt đầu. Tôi có thể giúp bạn hỏi đáp về bài học, tổng kết phiên học và cảnh báo khi bạn xao nhãng!
+            </div>
+            <div class="chat-time" id="initTime">--:--</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-quick">
+        <button class="q-btn" onclick="quickChat('Tổng kết phiên học của tôi')">📊 Tổng kết</button>
+        <button class="q-btn" onclick="quickChat('Gợi ý cách tập trung hơn')">🎯 Mẹo tập trung</button>
+        <button class="q-btn" onclick="quickChat('Nhận xét tiến độ học tập')">📈 Tiến độ</button>
+        <button class="q-btn" onclick="quickChat('Tôi nên nghỉ giải lao chưa?')">☕ Nghỉ giải lao?</button>
+      </div>
+
+      <div class="chat-inp-area">
+        <textarea class="chat-ta" id="chatInp" placeholder="Nhập câu hỏi..." rows="1"></textarea>
+        <button class="chat-send" id="chatSendBtn" disabled>➤</button>
+      </div>
+    </div>
+
+    <!-- PERFORMANCE (1/2 right) -->
+    <div class="perf-panel">
+
+      <!-- Performance cards -->
+      <div class="gc" style="overflow:visible">
+        <div class="section-hdr">
+          <div class="s-title">
+            <div class="si" style="background:rgba(20,184,166,.12)">📈</div>
+            <span>Hiệu suất học tập</span>
+          </div>
+        </div>
+        <div style="padding:10px 14px">
+          <div class="perf-cards">
+            <div class="pcard">
+              <div class="pc-lbl">Điểm hiệu suất</div>
+              <div class="pc-val" id="perfScore">--</div>
+              <div class="pc-sub" id="perfScoreSub">Chưa có dữ liệu</div>
+            </div>
+            <div class="pcard">
+              <div class="pc-lbl">Tốc độ xao nhãng</div>
+              <div class="pc-val" id="perfRate">--</div>
+              <div class="pc-sub">lần / giờ</div>
+            </div>
+            <div class="pcard">
+              <div class="pc-lbl">Thời gian tập trung</div>
+              <div class="pc-val" id="perfFocusTime">--</div>
+              <div class="pc-sub" id="perfFocusTimeSub">Phiên này</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Distraction Breakdown -->
+        <div class="section-hdr" style="margin-top:0">
+          <div class="s-title">
+            <div class="si" style="background:rgba(244,63,94,.1)">📉</div>
+            <span>Phân tích xao nhãng</span>
+          </div>
+        </div>
+        <div class="dist-break">
+          <div class="db-row">
+            <div class="db-lbl">🔴 Nhìn ra ngoài</div>
+            <div class="db-bar-bg"><div class="db-bar" id="dbPhone" style="width:0%;background:var(--rose)"></div></div>
+            <div class="db-cnt" id="dbPhoneCnt" style="color:var(--rose)">0</div>
+          </div>
+          <div class="db-row">
+            <div class="db-lbl">🟡 Rời màn hình</div>
+            <div class="db-bar-bg"><div class="db-bar" id="dbAway" style="width:0%;background:var(--amber)"></div></div>
+            <div class="db-cnt" id="dbAwayCnt" style="color:var(--amber)">0</div>
+          </div>
+          <div class="db-row">
+            <div class="db-lbl">🟣 Buồn ngủ</div>
+            <div class="db-bar-bg"><div class="db-bar" id="dbDrowsy" style="width:0%;background:var(--p2)"></div></div>
+            <div class="db-cnt" id="dbDrowsyCnt" style="color:var(--p2)">0</div>
+          </div>
+          <div class="db-row">
+            <div class="db-lbl">🟢 Nhắm mắt</div>
+            <div class="db-bar-bg"><div class="db-bar" id="dbEyes" style="width:0%;background:var(--teal)"></div></div>
+            <div class="db-cnt" id="dbEyesCnt" style="color:var(--teal)">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- History + Pie -->
+      <div class="gc">
+        <div class="section-hdr">
+          <div class="s-title">
+            <div class="si" style="background:rgba(245,158,11,.12)">📚</div>
+            <span>Lịch sử & Phân bố thời gian</span>
+          </div>
+          <button onclick="clearHistory()" style="font-size:10px;background:none;border:1px solid var(--bdr);color:var(--tx3);padding:3px 8px;border-radius:8px;cursor:pointer">Xóa</button>
+        </div>
+        <div class="history-pie-row">
+          <div style="display:flex;flex-direction:column;min-height:0">
+            <div style="padding:6px 12px 4px;font-size:10.5px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;justify-content:space-between">
+              <span>Lịch sử phiên học</span>
+              <span id="histSessionCount" style="font-family:var(--mono);font-size:10px;color:var(--p)"></span>
+            </div>
+            <div class="history-list" id="historyList">
+              <div style="text-align:center;color:var(--tx3);font-size:11px;padding:20px 0">Chưa có phiên học nào</div>
+            </div>
+          </div>
+          <div class="pie-wrap">
+            <div style="font-size:10.5px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.6px;align-self:flex-start;display:flex;align-items:center;gap:5px">
+              Phân bố theo môn
+              <span id="pieLiveTag" style="font-size:9px;padding:1px 6px;border-radius:8px;background:rgba(16,185,129,.12);color:var(--green);display:none">● Live</span>
+            </div>
+            <div class="pie-chart-wrap">
+              <canvas id="pieChart"></canvas>
+            </div>
+            <div class="pie-legend" id="pieLegend">
+              <div style="text-align:center;color:var(--tx3);font-size:10px">Chưa có dữ liệu</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================
+     FOOTER — API GUIDE NOTE
+     ====================================================== -->
+<div class="api-guide-bar" id="apiGuideBar">
+  <div class="agb-inner">
+    <div class="agb-icon">🤖</div>
+    <div class="agb-content">
+      <div class="agb-title">Cách lấy Groq API Key miễn phí <span class="agb-badge">30 giây</span></div>
+      <div class="agb-steps">
+        <div class="agb-step"><span class="step-num">1</span> Nhấn nút <b>Lấy API</b> trong khung chatbot bên trái</div>
+        <div class="agb-sep">→</div>
+        <div class="agb-step"><span class="step-num">2</span> Đăng nhập <b>console.groq.com</b> bằng Google/GitHub</div>
+        <div class="agb-sep">→</div>
+        <div class="agb-step"><span class="step-num">3</span> Chọn <b>API Keys</b> → <b>Create API Key</b> → Copy key</div>
+        <div class="agb-sep">→</div>
+        <div class="agb-step"><span class="step-num">4</span> Dán vào ô <b>gsk_...</b> → nhấn <b>Kết nối</b> ✅</div>
+      </div>
+    </div>
+    <button class="agb-close" onclick="document.getElementById('apiGuideBar').style.display='none'" title="Đóng">✕</button>
+  </div>
+</div>
+
+<!-- FAB nút hướng dẫn API (chỉ hiện trên mobile) -->
+<button class="agb-fab" id="agbFab" onclick="openApiGuideModal()" title="Hướng dẫn lấy API Key">❓</button>
+
+<!-- Modal sheet hướng dẫn API (mobile) -->
+<div class="agb-modal-overlay" id="agbModalOverlay" onclick="closeApiGuideModal(event)">
+  <div class="agb-modal-sheet">
+    <div class="agb-modal-header">
+      <div class="agb-modal-title">🤖 Cách lấy Groq API Key <span class="agb-badge">Miễn phí</span></div>
+      <button class="agb-modal-close" onclick="closeApiGuideModal()">✕</button>
+    </div>
+    <div class="agb-modal-steps">
+      <div class="agb-modal-step"><span class="step-num">1</span><span>Nhấn nút <b>Lấy API</b> trong khung chatbot bên dưới</span></div>
+      <div class="agb-modal-step"><span class="step-num">2</span><span>Đăng nhập <b>console.groq.com</b> bằng Google hoặc GitHub</span></div>
+      <div class="agb-modal-step"><span class="step-num">3</span><span>Chọn <b>API Keys</b> → nhấn <b>Create API Key</b> → Copy key</span></div>
+      <div class="agb-modal-step"><span class="step-num">4</span><span>Dán vào ô <b>gsk_...</b> trong mục Trợ lý AI → nhấn <b>Kết nối</b> ✅</span></div>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="startModal">
+  <div class="modal-box">
+    <div style="text-align:center;font-size:36px;margin-bottom:10px">🚀</div>
+    <div class="modal-title">Bắt đầu phiên học mới</div>
+    <div class="modal-sub">Chọn môn học để bắt đầu theo dõi • Camera đang bật</div>
+
+    <div class="subject-grid" id="subjectGrid">
+      <div class="sub-chip" data-sub="Toán học" onclick="selectSubject(this)">
+        <span>📐</span><span>Toán học</span>
+      </div>
+      <div class="sub-chip" data-sub="Vật lý" onclick="selectSubject(this)">
+        <span>⚛️</span><span>Vật lý</span>
+      </div>
+      <div class="sub-chip" data-sub="Hóa học" onclick="selectSubject(this)">
+        <span>🧪</span><span>Hóa học</span>
+      </div>
+      <div class="sub-chip" data-sub="Sinh học" onclick="selectSubject(this)">
+        <span>🧬</span><span>Sinh học</span>
+      </div>
+      <div class="sub-chip" data-sub="Ngữ văn" onclick="selectSubject(this)">
+        <span>📖</span><span>Ngữ văn</span>
+      </div>
+      <div class="sub-chip" data-sub="Lịch sử" onclick="selectSubject(this)">
+        <span>🏛️</span><span>Lịch sử</span>
+      </div>
+      <div class="sub-chip" data-sub="Địa lý" onclick="selectSubject(this)">
+        <span>🌍</span><span>Địa lý</span>
+      </div>
+      <div class="sub-chip" data-sub="Tiếng Anh" onclick="selectSubject(this)">
+        <span>🇬🇧</span><span>Tiếng Anh</span>
+      </div>
+      <div class="sub-chip" data-sub="Tin học" onclick="selectSubject(this)">
+        <span>💻</span><span>Tin học</span>
+      </div>
+      <div class="sub-chip" data-sub="GDCD" onclick="selectSubject(this)">
+        <span>⚖️</span><span>GDCD</span>
+      </div>
+      <div class="sub-chip" data-sub="Âm nhạc" onclick="selectSubject(this)">
+        <span>🎵</span><span>Âm nhạc</span>
+      </div>
+      <div class="sub-chip" data-sub="Mỹ thuật" onclick="selectSubject(this)">
+        <span>🎨</span><span>Mỹ thuật</span>
+      </div>
+    </div>
+
+    <div class="custom-sub-wrap">
+      <label>Hoặc nhập môn khác:</label>
+      <input class="custom-sub-input" id="customSubInp" placeholder="Ví dụ: Lập trình Python, Kinh tế học...">
+    </div>
+
+    <button class="btn-start" id="startBtn">
+      ▶ Bắt đầu học
+    </button>
+  </div>
+</div>
+
+<!-- ======================================================
+     SWITCH SUBJECT MODAL
+     ====================================================== -->
+<div class="modal-overlay" id="switchModal">
+  <div class="modal-box">
+    <div style="text-align:center;font-size:30px;margin-bottom:8px">🔄</div>
+    <div class="modal-title">Đổi môn học</div>
+    <div class="modal-sub" id="switchModalSub">Phiên hiện tại sẽ được lưu lại • Chọn môn tiếp theo</div>
+
+    <div class="subject-grid" id="switchSubjectGrid">
+      <div class="sub-chip" data-sub="Toán học" onclick="selectSwitchSubject(this)"><span>📐</span><span>Toán học</span></div>
+      <div class="sub-chip" data-sub="Vật lý" onclick="selectSwitchSubject(this)"><span>⚛️</span><span>Vật lý</span></div>
+      <div class="sub-chip" data-sub="Hóa học" onclick="selectSwitchSubject(this)"><span>🧪</span><span>Hóa học</span></div>
+      <div class="sub-chip" data-sub="Sinh học" onclick="selectSwitchSubject(this)"><span>🧬</span><span>Sinh học</span></div>
+      <div class="sub-chip" data-sub="Ngữ văn" onclick="selectSwitchSubject(this)"><span>📖</span><span>Ngữ văn</span></div>
+      <div class="sub-chip" data-sub="Lịch sử" onclick="selectSwitchSubject(this)"><span>🏛️</span><span>Lịch sử</span></div>
+      <div class="sub-chip" data-sub="Địa lý" onclick="selectSwitchSubject(this)"><span>🌍</span><span>Địa lý</span></div>
+      <div class="sub-chip" data-sub="Tiếng Anh" onclick="selectSwitchSubject(this)"><span>🇬🇧</span><span>Tiếng Anh</span></div>
+      <div class="sub-chip" data-sub="Tin học" onclick="selectSwitchSubject(this)"><span>💻</span><span>Tin học</span></div>
+      <div class="sub-chip" data-sub="GDCD" onclick="selectSwitchSubject(this)"><span>⚖️</span><span>GDCD</span></div>
+      <div class="sub-chip" data-sub="Âm nhạc" onclick="selectSwitchSubject(this)"><span>🎵</span><span>Âm nhạc</span></div>
+      <div class="sub-chip" data-sub="Mỹ thuật" onclick="selectSwitchSubject(this)"><span>🎨</span><span>Mỹ thuật</span></div>
+    </div>
+
+    <div class="custom-sub-wrap">
+      <label>Hoặc nhập môn khác:</label>
+      <input class="custom-sub-input" id="switchCustomInp" placeholder="Ví dụ: Lập trình Python, Kinh tế học...">
+    </div>
+
+    <div style="display:flex;gap:8px">
+      <button class="btn-start" style="background:var(--glass);border:1.5px solid var(--bdr);color:var(--tx2);opacity:1;pointer-events:all;box-shadow:none;flex:0.5" onclick="closeSwitchModal()">✕ Hủy</button>
+      <button class="btn-start" id="switchConfirmBtn" style="flex:1">
+        🔄 Đổi môn
+      </button>
+    </div>
+  </div>
+</div>
+<div class="complete-modal" id="completeModal">
+  <div class="cm-box">
+    <span class="cm-emoji" id="cmEmoji">🎉</span>
+    <div class="cm-title" id="cmTitle">Phiên học hoàn thành!</div>
+    <div class="cm-motive" id="cmMotive">Loading...</div>
+
+    <div class="cm-stats-grid" id="cmStats"></div>
+
+    <div class="cm-ai-wrap" id="cmAiWrap">
+      <h4>🤖 Nhận xét AI</h4>
+      <div id="cmAiText" style="color:var(--tx2)">Đang tải nhận xét...</div>
+    </div>
+
+    <div class="cm-actions">
+      <button class="cm-btn secondary" onclick="closeCompleteModal()">✕ Đóng</button>
+      <button class="cm-btn primary" onclick="newSession()">🔄 Phiên mới</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+const STATE = {
+  sessionActive: false,
+  cameraOn: false,
+  currentSubject: null,
+  sessionStart: null,
+  sessionSeconds: 0,
+  totalDistractions: 0,
+  focusSeconds: 0,
+  distractionSeconds: 0,
+  distTypes: { phone: 0, away: 0, drowsy: 0, eyes: 0 },
+  currentStatus: 'idle',
+  distractionLog: [],
+  tasks: [],
+  sessions: JSON.parse(localStorage.getItem('sm_sessions') || '[]'),
+  subjectTimes: JSON.parse(localStorage.getItem('sm_subTimes') || '{}'),
+  todayDistractions: 0,
+  studiedSubjects: new Set(),
+  hourData: new Array(24).fill(0).map(() => ({ f: 0, d: 0 })),
+  currentHour: new Date().getHours(),
+  lastDistractionTime: null,
+  groqKey: localStorage.getItem('sm_groq') || '',
+  groqConnected: false,
+  chartInterval: null,
+  // NEW: segment tracking
+  cameraOnTime: null,           // timestamp when camera first turned on
+  cameraSubjectTimes: {},       // { subject: seconds } — live, from camera-on
+  currentSegmentStart: null,    // timestamp when current subject segment started
+  currentSessionSegments: [],   // [{subject, startTime, endTime, duration}] in current session
+  allSavedSessions: JSON.parse(localStorage.getItem('sm_full_sessions') || '[]'), // full session groups
+  currentSessionGroupId: null,
+};
+
+// ============================================================
+// ENCOURAGEMENTS (30)
+// ============================================================
+const ENCOU = [
+  "🌟 Mỗi giây bạn học là một bước tiến đến tương lai rực rỡ hơn!",
+  "💪 Kiên trì mài giũa, kim cương sẽ sáng! Bạn đang làm rất tốt!",
+  "🚀 Hành trình ngàn dặm bắt đầu từ một bước. Hôm nay bạn đã bước tiếp!",
+  "🎯 Sự tập trung của bạn hôm nay là nền móng cho thành công ngày mai.",
+  "🌱 Não bộ bạn vừa mạnh hơn một chút. Mỗi phiên học đều có ý nghĩa!",
+  "✨ Không ai giỏi mà không trải qua khó khăn. Bạn đang xây dựng sức mạnh!",
+  "🏆 Champions không phải sinh ra, họ được tạo ra qua những giờ học như thế này!",
+  "🔥 Đừng so sánh với người khác, hãy so sánh với chính mình hôm qua — bạn đang giỏi hơn!",
+  "🌈 Khó khăn chỉ là bài thi mà bộ não bạn cần vượt qua. Và bạn đang làm được!",
+  "💎 Sự kiên trì là loại tài năng hiếm nhất. Bạn đang sở hữu nó!",
+  "🌞 Mỗi trang sách là một cánh cửa mới. Hôm nay bạn mở thêm bao nhiêu cánh?",
+  "⭐ Dù kết quả hôm nay thế nào, điều quan trọng là bạn ĐÃ HỌC!",
+  "🎓 Tương lai tươi sáng đang chờ bạn — và bạn đang tự xây nó mỗi ngày!",
+  "🦋 Biến đổi lớn nhất bắt đầu từ những thay đổi nhỏ. Hôm nay bạn đã thay đổi!",
+  "🧠 Não bạn giờ đã có thêm kiến thức mới. Đó là thứ không ai lấy đi được!",
+  "💫 Học không phải chỉ để thi — học để SỐNG tốt hơn. Bạn đang đầu tư khôn ngoan!",
+  "🏄 Sóng khó khăn không nhấn chìm người biết bơi. Bạn đang bơi giỏi lắm!",
+  "🌿 Từng ngày học là một hạt giống. Rồi khu vườn tri thức của bạn sẽ nở rộ!",
+  "🎵 Cuộc đời là bản nhạc, và bạn vừa chơi thêm một nốt thật hay!",
+  "🔑 Kiến thức là chìa khóa duy nhất mở mọi cánh cửa. Bạn đang rèn thêm chìa!",
+  "🌊 Kiên trì như nước — mềm mại nhưng có thể khoan đá. Tiếp tục nhé!",
+  "🦅 Cao bay xa bay bắt đầu từ những bước tập bay nhỏ. Bạn đang tập bay rất tốt!",
+  "💡 Mỗi khái niệm bạn hiểu hôm nay là một bóng đèn sáng thêm trong tâm trí!",
+  "🎉 Chúc mừng vì đã hoàn thành! Không phải ai cũng có ý chí như bạn đâu!",
+  "🌙 Ngay cả trong những ngày mệt mỏi nhất, bạn vẫn học — đó mới là anh hùng!",
+  "🏋️ Não bộ giống cơ bắp — càng rèn luyện càng mạnh. Bạn đang gym cho não đấy!",
+  "🎯 Một phiên học hoàn thành = một mục tiêu nhỏ chinh phục. Tự hào đi nào!",
+  "🌺 Bạn không hoàn hảo và điều đó không sao — quan trọng là bạn tiến bộ mỗi ngày!",
+  "⚡ Năng lượng bạn bỏ vào học hôm nay sẽ nhân đôi trở lại trong tương lai!",
+  "🎪 Thành công là tổng hợp của hàng ngàn ngày học nhỏ như hôm nay. GIỮ VỮNG!",
+];
+
+// ============================================================
+// CHART COLORS
+// ============================================================
+const CHART_COLORS = [
+  '#6366f1','#14b8a6','#f59e0b','#f43f5e','#10b981',
+  '#8b5cf6','#06b6d4','#ef4444','#84cc16','#ec4899',
+  '#0ea5e9','#f97316','#a855f7','#22c55e','#eab308',
+];
+
+// ============================================================
+// THEME
+// ============================================================
+let isDark = localStorage.getItem('sm_theme') === 'dark';
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  document.getElementById('themeBtn').textContent = isDark ? '☀️' : '🌙';
+  if (STATE.hourChartObj) updateHourChartColors();
+  if (STATE.pieChartObj) updatePieChartColors();
+}
+document.getElementById('themeBtn').onclick = () => {
+  isDark = !isDark;
+  localStorage.setItem('sm_theme', isDark ? 'dark' : 'light');
+  applyTheme();
+};
+applyTheme();
+
+// ============================================================
+// TIME UTILS
+// ============================================================
+function fmt(s) {
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
+}
+function fmtFull(s) {
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  return `${pad(h)}:${pad(m)}:${pad(sec)}`;
+}
+function pad(n) { return String(n).padStart(2, '0'); }
+function now() {
+  const d = new Date();
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+// ============================================================
+// SESSION TIMER
+// ============================================================
+let timerInterval;
+function startTimer() {
+  timerInterval = setInterval(() => {
+    STATE.sessionSeconds++;
+    document.getElementById('sessionTimer').textContent = fmtFull(STATE.sessionSeconds);
+    document.getElementById('statTime').textContent = fmt(STATE.sessionSeconds);
+
+    if (STATE.currentStatus === 'focused') {
+      STATE.focusSeconds++;
+      const h = new Date().getHours();
+      STATE.hourData[h].f++;
+    } else if (STATE.currentStatus === 'distracted') {
+      STATE.distractionSeconds++;
+      const h = new Date().getHours();
+      STATE.hourData[h].d++;
+    }
+
+    // Increment camera-based subject time for live pie
+    if (STATE.currentSubject) {
+      if (!STATE.cameraSubjectTimes[STATE.currentSubject]) STATE.cameraSubjectTimes[STATE.currentSubject] = 0;
+      STATE.cameraSubjectTimes[STATE.currentSubject]++;
+    }
+
+    // Update focus %
+    if (STATE.sessionSeconds > 0) {
+      const pct = Math.round((STATE.focusSeconds / STATE.sessionSeconds) * 100);
+      document.getElementById('statFocus').textContent = pct + '%';
+      document.getElementById('fwFocus').textContent = pct + '%';
+      document.getElementById('fwFocusBar').style.width = pct + '%';
+      updateFocusLabel(pct);
+    }
+
+    // Update performance
+    updatePerformance();
+
+    // Auto-warn every 30 min
+    if (STATE.sessionSeconds % 1800 === 0) {
+      autoWarnAI();
+    }
+
+    // Update subject times (persistent storage)
+    if (STATE.currentSubject) {
+      if (!STATE.subjectTimes[STATE.currentSubject]) STATE.subjectTimes[STATE.currentSubject] = 0;
+      STATE.subjectTimes[STATE.currentSubject]++;
+    }
+
+    // Live pie update every 5s
+    if (STATE.sessionSeconds % 5 === 0) updateLivePieChart();
+
+    // Live history refresh every 10s (cập nhật thời gian "đang học" môn hiện tại)
+    if (STATE.sessionSeconds % 10 === 0) renderHistory();
+
+    updateChart();
+  }, 1000);
+}
+
+function updateFocusLabel(pct) {
+  const el = document.getElementById('statFocusSub');
+  if (pct >= 80) { el.textContent = '🌟 Xuất sắc'; el.style.color = 'var(--green)'; }
+  else if (pct >= 60) { el.textContent = '✅ Tốt'; el.style.color = 'var(--teal)'; }
+  else if (pct >= 40) { el.textContent = '⚠️ Trung bình'; el.style.color = 'var(--amber)'; }
+  else { el.textContent = '🔴 Cần cải thiện'; el.style.color = 'var(--rose)'; }
+}
+
+// ============================================================
+// CAMERA TOGGLE
+// ============================================================
+document.getElementById('camToggleBtn').onclick = toggleCamera;
+
+async function toggleCamera() {
+  if (!STATE.cameraOn) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+      const video = document.getElementById('videoEl');
+      video.srcObject = stream;
+      video.classList.add('active');
+      document.getElementById('camPlaceholder').classList.add('hidden');
+      STATE.cameraOn = true;
+      STATE.cameraStream = stream;
+      // Record camera-on time
+      STATE.cameraOnTime = Date.now();
+      STATE.cameraSubjectTimes = {};
+      STATE.currentSessionGroupId = 'sg_' + Date.now();
+      const btn = document.getElementById('camToggleBtn');
+      btn.innerHTML = '⏹ <span>Tắt camera</span>';
+      btn.classList.add('stop');
+      document.getElementById('camStatusBadge').textContent = 'Đang chạy';
+      document.getElementById('camStatusBadge').style.cssText = 'background:rgba(16,185,129,.12);color:var(--green)';
+      document.getElementById('pieLiveTag').style.display = 'inline-block';
+
+      // Show modal
+      document.getElementById('startModal').classList.add('show');
+      initMediaPipe(video);
+    } catch (e) {
+      alert('Không thể truy cập camera: ' + e.message);
+    }
+  } else {
+    stopCamera();
+  }
+}
+
+function stopCamera() {
+  if (STATE.sessionActive) endSession();
+  if (STATE.cameraStream) {
+    STATE.cameraStream.getTracks().forEach(t => t.stop());
+    STATE.cameraStream = null;
+  }
+  const video = document.getElementById('videoEl');
+  video.srcObject = null;
+  video.classList.remove('active');
+  document.getElementById('camPlaceholder').classList.remove('hidden');
+  STATE.cameraOn = false;
+  STATE.cameraOnTime = null;
+  const btn = document.getElementById('camToggleBtn');
+  btn.innerHTML = '📷 <span>Bật camera</span>';
+  btn.classList.remove('stop');
+  document.getElementById('camStatusBadge').textContent = 'Tắt';
+  document.getElementById('camStatusBadge').style.cssText = 'background:rgba(99,102,241,.1);color:var(--p)';
+  document.getElementById('switchSubBtn').style.display = 'none';
+  document.getElementById('pieLiveTag').style.display = 'none';
+  setFocusStatus('idle');
+  if (STATE.faceMesh) { STATE.faceMesh.close(); STATE.faceMesh = null; }
+}
+
+// ============================================================
+// MEDIAPIPE FACE MESH
+// ============================================================
+function initMediaPipe(video) {
+  const faceMesh = new FaceMesh({
+    locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${f}`
+  });
+  faceMesh.setOptions({
+    maxNumFaces: 1,
+    refineLandmarks: true,
+    minDetectionConfidence: 0.5,
+    minTrackingConfidence: 0.5,
+  });
+  faceMesh.onResults(onFaceResults);
+  STATE.faceMesh = faceMesh;
+
+  const isMobile = window.innerWidth < 768;
+  const camera = new Camera(video, {
+    onFrame: async () => {
+      if (STATE.faceMesh) await STATE.faceMesh.send({ image: video });
+    },
+    width: isMobile ? 320 : 640,
+    height: isMobile ? 240 : 480,
+  });
+  camera.start();
+  STATE.mpCamera = camera;
+}
+
+// Landmark indices
+const L_EYE = [362,382,381,380,374,373,390,249,263,466,388,387,386,385,384,398];
+const R_EYE = [33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246];
+const L_EYE_V = [386, 374]; const R_EYE_V = [159, 145];
+const L_EYE_H = [362, 263]; const R_EYE_H = [33, 133];
+const NOSE_TIP = 1; const L_CHEEK = 454; const R_CHEEK = 234;
+
+function calcEAR(lm, vIdx, hIdx) {
+  const v = Math.abs(lm[vIdx[0]].y - lm[vIdx[1]].y);
+  const h = Math.abs(lm[hIdx[0]].x - lm[hIdx[1]].x);
+  return h > 0 ? v / h : 0;
+}
+
+function calcYaw(lm) {
+  const nose = lm[NOSE_TIP];
+  const lc = lm[L_CHEEK];
+  const rc = lm[R_CHEEK];
+  const mid = (lc.x + rc.x) / 2;
+  return (nose.x - mid) / Math.abs(lc.x - rc.x);
+}
+
+let distractionCooldown = 0;
+let drowsyFrames = 0;
+let eyesClosedFrames = 0;
+
+function safeDrawConnectors(ctx, lm, conn, style) {
+  if (typeof drawConnectors === 'function' && conn) {
+    try { drawConnectors(ctx, lm, conn, style); } catch(e) {}
+  }
+}
+
+function onFaceResults(results) {
+  const canvas = document.getElementById('overlayCanvas');
+  const ctx = canvas.getContext('2d');
+  const video = document.getElementById('videoEl');
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (!results.multiFaceLandmarks || results.multiFaceLandmarks.length === 0) {
+    if (STATE.sessionActive) {
+      setFocusStatus('distracted');
+      if (distractionCooldown <= 0) {
+        logDistraction('away', 'Không phát hiện khuôn mặt — rời khỏi màn hình');
+        distractionCooldown = 60;
+      }
+    } else {
+      setFocusStatus('idle');
+    }
+    document.getElementById('earBadge').textContent = 'EAR –';
+    document.getElementById('yawBadge').textContent = 'YAW –';
+    if (distractionCooldown > 0) distractionCooldown--;
+    return;
+  }
+
+  const lm = results.multiFaceLandmarks[0];
+  const mpRE = typeof FACEMESH_RIGHT_EYE !== 'undefined' ? FACEMESH_RIGHT_EYE : null;
+  const mpLE = typeof FACEMESH_LEFT_EYE !== 'undefined' ? FACEMESH_LEFT_EYE : null;
+  const mpOv = typeof FACEMESH_FACE_OVAL !== 'undefined' ? FACEMESH_FACE_OVAL : null;
+  safeDrawConnectors(ctx, lm, mpRE, { color: 'rgba(99,102,241,0.55)', lineWidth: 1.2 });
+  safeDrawConnectors(ctx, lm, mpLE, { color: 'rgba(99,102,241,0.55)', lineWidth: 1.2 });
+  safeDrawConnectors(ctx, lm, mpOv, { color: 'rgba(20,184,166,0.28)', lineWidth: 1 });
+
+  const earL = calcEAR(lm, L_EYE_V, L_EYE_H);
+  const earR = calcEAR(lm, R_EYE_V, R_EYE_H);
+  const earAvg = (earL + earR) / 2;
+  const yaw = calcYaw(lm);
+
+  document.getElementById('earBadge').textContent = `EAR ${earAvg.toFixed(2)}`;
+  document.getElementById('yawBadge').textContent = `YAW ${yaw.toFixed(2)}`;
+  document.getElementById('fwEar').textContent = earAvg.toFixed(2);
+  document.getElementById('fwEarBar').style.width = Math.min(earAvg * 300, 100) + '%';
+
+  if (distractionCooldown > 0) distractionCooldown--;
+
+  if (!STATE.sessionActive) { setFocusStatus('idle'); return; }
+
+  // Drowsy detection (EAR low but eyes partially open)
+  if (earAvg < 0.18 && earAvg > 0.08) {
+    drowsyFrames++;
+    if (drowsyFrames >= 30 && distractionCooldown <= 0) {
+      setFocusStatus('distracted');
+      logDistraction('drowsy', 'Phát hiện buồn ngủ — mắt nặng nề');
+      distractionCooldown = 90;
+      drowsyFrames = 0;
+    }
+  } else { drowsyFrames = Math.max(0, drowsyFrames - 1); }
+
+  // Eyes closed
+  if (earAvg < 0.08) {
+    eyesClosedFrames++;
+    if (eyesClosedFrames >= 20 && distractionCooldown <= 0) {
+      setFocusStatus('distracted');
+      logDistraction('eyes', 'Nhắm mắt quá lâu');
+      distractionCooldown = 60;
+      eyesClosedFrames = 0;
+    }
+  } else { eyesClosedFrames = Math.max(0, eyesClosedFrames - 1); }
+
+  // Head turn (yaw)
+  if (Math.abs(yaw) > 0.3 && distractionCooldown <= 0) {
+    setFocusStatus('distracted');
+    logDistraction('phone', `Nhìn ra ${yaw > 0 ? 'bên phải' : 'bên trái'} — nhìn ra ngoài`);
+    distractionCooldown = 90;
+  } else if (Math.abs(yaw) <= 0.25 && earAvg >= 0.18 && drowsyFrames < 5) {
+    setFocusStatus('focused');
+  }
+}
+
+// ============================================================
+// FOCUS STATUS
+// ============================================================
+function setFocusStatus(status) {
+  if (STATE.currentStatus === status) return;
+  STATE.currentStatus = status;
+  const badge = document.getElementById('focusBadge');
+  badge.className = 'focus-badge ' + status;
+  if (status === 'focused') badge.textContent = '🟢 Đang tập trung';
+  else if (status === 'distracted') badge.textContent = '🔴 Xao nhãng!';
+  else badge.textContent = '⚫ Chờ...';
+}
+
+// ============================================================
+// DISTRACTION LOGGING
+// ============================================================
+function logDistraction(type, desc) {
+  if (!STATE.sessionActive) return;
+  STATE.totalDistractions++;
+  STATE.distTypes[type]++;
+  STATE.todayDistractions++;
+  const t = now();
+  STATE.distractionLog.push({ type, desc, time: t });
+  STATE.lastDistractionTime = Date.now();
+
+  // Update UI
+  document.getElementById('statDist').textContent = STATE.totalDistractions;
+  document.getElementById('statDistSub').textContent = `Hôm nay: ${STATE.todayDistractions}`;
+  document.getElementById('fwDist').textContent = STATE.totalDistractions;
+  document.getElementById('fwDistBar').style.width = Math.min(STATE.totalDistractions * 5, 100) + '%';
+  document.getElementById('logCount').textContent = STATE.totalDistractions;
+
+  // Log item
+  renderLogItem({ type, desc, time: t });
+  updateDistBreakdown();
+
+  // Auto AI warning
+  if (STATE.totalDistractions % 5 === 0 && STATE.groqConnected) {
+    autoWarnAI();
+  }
+}
+
+function renderLogItem(item) {
+  const log = document.getElementById('distractionLog');
+  const empty = log.querySelector('div');
+  if (empty && empty.style.textAlign === 'center') empty.remove();
+  const el = document.createElement('div');
+  el.className = 'log-item';
+  el.innerHTML = `
+    <div class="log-dot ${item.type}"></div>
+    <div class="log-t">${item.time}</div>
+    <div class="log-d">${item.desc}</div>
+  `;
+  log.insertBefore(el, log.firstChild);
+  if (log.children.length > 50) log.lastChild.remove();
+}
+
+function updateDistBreakdown() {
+  const total = STATE.totalDistractions || 1;
+  const types = [
+    { key: 'phone', id: 'dbPhone', cntId: 'dbPhoneCnt' },
+    { key: 'away', id: 'dbAway', cntId: 'dbAwayCnt' },
+    { key: 'drowsy', id: 'dbDrowsy', cntId: 'dbDrowsyCnt' },
+    { key: 'eyes', id: 'dbEyes', cntId: 'dbEyesCnt' },
+  ];
+  types.forEach(({ key, id, cntId }) => {
+    const cnt = STATE.distTypes[key];
+    document.getElementById(id).style.width = (cnt / total * 100) + '%';
+    document.getElementById(cntId).textContent = cnt;
+  });
+}
+
+// ============================================================
+// PERFORMANCE
+// ============================================================
+function updatePerformance() {
+  if (STATE.sessionSeconds < 5) return;
+  const focusPct = STATE.sessionSeconds > 0 ? STATE.focusSeconds / STATE.sessionSeconds : 0;
+  const distRate = STATE.sessionSeconds > 0 ? (STATE.totalDistractions / STATE.sessionSeconds * 3600) : 0;
+  const score = Math.round(focusPct * 100 - distRate * 2);
+  const clampedScore = Math.max(0, Math.min(100, score));
+
+  document.getElementById('perfScore').textContent = clampedScore;
+  const sub = clampedScore >= 80 ? '🌟 Xuất sắc' : clampedScore >= 60 ? '✅ Tốt' : clampedScore >= 40 ? '⚠️ TB' : '🔴 Yếu';
+  document.getElementById('perfScoreSub').textContent = sub;
+  document.getElementById('perfRate').textContent = distRate.toFixed(1);
+  document.getElementById('perfFocusTime').textContent = fmt(STATE.focusSeconds);
+  document.getElementById('perfFocusTimeSub').textContent = `/ ${fmt(STATE.sessionSeconds)}`;
+}
+
+// ============================================================
+// HOUR CHART
+// ============================================================
+let hourChartObj;
+function initHourChart() {
+  const ctx = document.getElementById('hourChart').getContext('2d');
+  const labels = Array.from({ length: 24 }, (_, i) => `${pad(i)}h`);
+  hourChartObj = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Tập trung (giây)',
+          data: new Array(24).fill(0),
+          backgroundColor: 'rgba(99,102,241,0.7)',
+          borderRadius: 4,
+        },
+        {
+          label: 'Xao nhãng (giây)',
+          data: new Array(24).fill(0),
+          backgroundColor: 'rgba(244,63,94,0.65)',
+          borderRadius: 4,
+        },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { mode: 'index' } },
+      scales: {
+        x: {
+          stacked: true,
+          grid: { color: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(99,102,241,0.07)' },
+          ticks: { color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(30,27,75,0.45)', font: { size: 9 }, maxRotation: 0 }
+        },
+        y: {
+          stacked: true,
+          grid: { color: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(99,102,241,0.07)' },
+          ticks: { color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(30,27,75,0.45)', font: { size: 9 } }
+        }
+      }
+    }
+  });
+  STATE.hourChartObj = hourChartObj;
+}
+
+function updateChart() {
+  if (!hourChartObj) return;
+  hourChartObj.data.datasets[0].data = STATE.hourData.map(h => h.f);
+  hourChartObj.data.datasets[1].data = STATE.hourData.map(h => h.d);
+  hourChartObj.update('none');
+}
+
+function updateHourChartColors() {
+  if (!hourChartObj) return;
+  hourChartObj.options.scales.x.grid.color = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(99,102,241,0.07)';
+  hourChartObj.options.scales.x.ticks.color = isDark ? 'rgba(255,255,255,0.4)' : 'rgba(30,27,75,0.45)';
+  hourChartObj.options.scales.y.grid.color = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(99,102,241,0.07)';
+  hourChartObj.options.scales.y.ticks.color = isDark ? 'rgba(255,255,255,0.4)' : 'rgba(30,27,75,0.45)';
+  hourChartObj.update();
+}
+
+// ============================================================
+// PIE CHART
+// ============================================================
+let pieChartObj;
+function initPieChart() {
+  const ctx = document.getElementById('pieChart').getContext('2d');
+  pieChartObj = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderWidth: 2 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '62%',
+      animation: { duration: 400 },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: {
+          label: (ctx) => {
+            const totalSec = ctx.dataset.data.reduce((a, b) => a + b, 0) || 1;
+            return ` ${ctx.label}: ${fmt(ctx.raw)} (${Math.round(ctx.raw / totalSec * 100)}%)`;
+          }
+        }}
+      },
+    }
+  });
+  STATE.pieChartObj = pieChartObj;
+}
+
+function updateLivePieChart() {
+  // Use cameraSubjectTimes (from camera-on) for live display
+  const times = STATE.cameraSubjectTimes;
+  const entries = Object.entries(times).filter(([_, v]) => v > 0);
+  if (!entries.length) return;
+  renderPieData(entries);
+}
+
+function updatePieChart() {
+  // After session ends, use cameraSubjectTimes if camera is still on, else subjectTimes
+  if (STATE.cameraOn && Object.keys(STATE.cameraSubjectTimes).length > 0) {
+    const entries = Object.entries(STATE.cameraSubjectTimes).filter(([_, v]) => v > 0);
+    if (entries.length) { renderPieData(entries); return; }
+  }
+  const times = STATE.subjectTimes;
+  const entries = Object.entries(times).filter(([_, v]) => v > 0);
+  if (!entries.length) return;
+  renderPieData(entries);
+}
+
+function renderPieData(entries) {
+  if (!pieChartObj) return;
+  const total = entries.reduce((s, [_, v]) => s + v, 0);
+  pieChartObj.data.labels = entries.map(([k]) => k);
+  pieChartObj.data.datasets[0].data = entries.map(([_, v]) => v);
+  pieChartObj.data.datasets[0].backgroundColor = entries.map((_, i) => CHART_COLORS[i % CHART_COLORS.length]);
+  pieChartObj.data.datasets[0].borderColor = isDark ? '#0c0b18' : '#f0f2ff';
+  pieChartObj.update('none');
+
+  const legend = document.getElementById('pieLegend');
+  legend.innerHTML = entries.map(([sub, t], i) => `
+    <div class="pie-leg-item">
+      <div class="pie-leg-dot" style="background:${CHART_COLORS[i % CHART_COLORS.length]}"></div>
+      <div class="pie-leg-lbl">${sub}</div>
+      <div class="pie-leg-pct">${fmt(t)} · ${Math.round(t/total*100)}%</div>
+    </div>
+  `).join('');
+}
+
+function updatePieChartColors() {
+  if (!pieChartObj) return;
+  pieChartObj.data.datasets[0].borderColor = isDark ? '#0c0b18' : '#f0f2ff';
+  pieChartObj.update();
+}
+
+// ============================================================
+// SESSION HISTORY
+// ============================================================
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const allSessions = STATE.allSavedSessions;
+  const reversed = allSessions.slice().reverse().slice(0, 20);
+
+  const liveCount = STATE.sessionActive ? 1 : 0;
+  document.getElementById('histSessionCount').textContent = `${reversed.length + liveCount} phiên`;
+
+  // ----- BUILD SAVED SESSIONS HTML -----
+  const savedHTML = reversed.map((sg, gi) => {
+    const subjects = [...new Set(sg.segments.map(s => s.subject))];
+    const segsHTML = sg.segments.map((seg, si) => {
+      const color = CHART_COLORS[si % CHART_COLORS.length];
+      return `
+        <div class="hist-seg">
+          <div class="hist-seg-dot" style="background:${color}"></div>
+          <div class="hist-seg-sub">${seg.subject}</div>
+          <div class="hist-seg-range">${seg.startTime} → ${seg.endTime}</div>
+          <div class="hist-seg-dur">${fmt(seg.duration)}</div>
+        </div>`;
+    }).join('');
+    return `
+      <div class="hist-session-group" id="hsg-${gi}">
+        <div class="hist-session-hdr" onclick="toggleHistGroup(${gi})">
+          <span style="font-size:13px">📅</span>
+          <span style="color:var(--tx);font-size:11.5px">${subjects.join(' · ')}</span>
+          <span class="hsh-date">${sg.date}</span>
+          <span class="hsh-total">${fmt(sg.totalDuration)}</span>
+          <span class="hsh-toggle">▼</span>
+        </div>
+        <div class="hist-segments">
+          ${segsHTML}
+          <div style="padding:5px 12px;font-size:10px;color:var(--tx3);display:flex;gap:12px;background:rgba(99,102,241,.04)">
+            <span>🎯 Tập trung: ${sg.focusPct || '--'}%</span>
+            <span>🚨 Xao nhãng: ${sg.distractions || 0}</span>
+            <span>✅ N.Vụ: ${sg.tasks || '--'}</span>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  // ----- BUILD LIVE SESSION PREVIEW (nếu đang có phiên) -----
+  let liveHTML = '';
+  if (STATE.sessionActive) {
+    const finishedSegs = STATE.currentSessionSegments; // các segment đã đóng
+    const totalFinished = finishedSegs.reduce((a, s) => a + s.duration, 0);
+    const curElapsed = STATE.sessionSeconds - totalFinished; // thời gian môn đang học
+
+    // Subjects đã học (kể cả môn đang học)
+    const allSubjectsLive = [...new Set([
+      ...finishedSegs.map(s => s.subject),
+      STATE.currentSubject,
+    ])];
+
+    // HTML các segment đã hoàn thành
+    const finishedSegsHTML = finishedSegs.map((seg, si) => {
+      const color = CHART_COLORS[si % CHART_COLORS.length];
+      return `
+        <div class="hist-seg">
+          <div class="hist-seg-dot" style="background:${color}"></div>
+          <div class="hist-seg-sub">${seg.subject}</div>
+          <div class="hist-seg-range">${seg.startTime} → ${seg.endTime}</div>
+          <div class="hist-seg-dur">${fmt(seg.duration)}</div>
+        </div>`;
+    }).join('');
+
+    // HTML môn đang học (ongoing)
+    const curColor = CHART_COLORS[finishedSegs.length % CHART_COLORS.length];
+    const curStartStr = STATE.currentSegmentStart ? fmtTimeHM(STATE.currentSegmentStart) : '--:--';
+    const ongoingHTML = `
+      <div class="hist-seg" style="background:rgba(16,185,129,.05)">
+        <div class="hist-seg-dot" style="background:${curColor};box-shadow:0 0 0 3px rgba(16,185,129,.25);animation:blink 1.4s infinite"></div>
+        <div class="hist-seg-sub">${STATE.currentSubject}</div>
+        <div class="hist-seg-range">${curStartStr} → <span style="color:var(--green);font-weight:700">đang học...</span></div>
+        <div class="hist-seg-dur" style="color:var(--green);font-weight:700">${fmt(curElapsed)}</div>
+      </div>`;
+
+    liveHTML = `
+      <div class="hist-session-group open" id="hsg-live" style="border-color:rgba(16,185,129,.4);margin-bottom:8px">
+        <div class="hist-session-hdr" onclick="toggleHistGroup('live')" style="background:rgba(16,185,129,.07)">
+          <span style="font-size:13px">🟢</span>
+          <span style="color:var(--tx);font-size:11.5px;flex:1">${allSubjectsLive.join(' · ')}</span>
+          <span class="hsh-date" style="color:var(--green)">${STATE.sessionStart ? fmtTimeHM(new Date(STATE.sessionStart)) : '--:--'}</span>
+          <span class="hsh-total" style="color:var(--green)">${fmt(STATE.sessionSeconds)}</span>
+          <span style="font-size:9px;padding:1px 7px;border-radius:8px;background:rgba(16,185,129,.18);color:var(--green);font-weight:700;letter-spacing:.5px">LIVE</span>
+          <span class="hsh-toggle">▼</span>
+        </div>
+        <div class="hist-segments">
+          ${finishedSegsHTML}
+          ${ongoingHTML}
+        </div>
+      </div>`;
+  }
+
+  // Combine
+  const emptyNote = !reversed.length && !STATE.sessionActive
+    ? '<div style="text-align:center;color:var(--tx3);font-size:11px;padding:20px 0">Chưa có phiên học nào đã hoàn thành</div>'
+    : '';
+
+  list.innerHTML = liveHTML + savedHTML + emptyNote;
+
+  // Update unique subjects stat
+  const allSubjects = new Set([
+    ...allSessions.flatMap(sg => sg.segments.map(s => s.subject)),
+    ...Array.from(STATE.studiedSubjects),
+  ]);
+  document.getElementById('statSubjects').textContent = allSubjects.size;
+}
+
+// renderLiveSegmentPreview is now handled inside renderHistory directly
+function renderLiveSegmentPreview() { renderHistory(); }
+
+function toggleHistGroup(gi) {
+  const el = document.getElementById(gi === 'live' ? 'hsg-live' : 'hsg-' + gi);
+  if (el) el.classList.toggle('open');
+}
+
+function clearHistory() {
+  if (!confirm('Xóa toàn bộ lịch sử phiên học?')) return;
+  STATE.sessions = [];
+  STATE.allSavedSessions = [];
+  STATE.subjectTimes = {};
+  localStorage.removeItem('sm_sessions');
+  localStorage.removeItem('sm_full_sessions');
+  localStorage.removeItem('sm_subTimes');
+  renderHistory();
+  // If camera on, keep live pie; else clear
+  if (!STATE.cameraOn) {
+    pieChartObj.data.labels = []; pieChartObj.data.datasets[0].data = []; pieChartObj.update();
+    document.getElementById('pieLegend').innerHTML = '<div style="text-align:center;color:var(--tx3);font-size:10px">Chưa có dữ liệu</div>';
+  }
+}
+
+// ============================================================
+// SUBJECT MODAL
+// ============================================================
+let selectedSubject = null;
+
+function selectSubject(el) {
+  document.querySelectorAll('.sub-chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedSubject = el.dataset.sub;
+  document.getElementById('customSubInp').value = '';
+  checkStartReady();
+}
+
+document.getElementById('customSubInp').addEventListener('input', function () {
+  if (this.value.trim()) {
+    document.querySelectorAll('.sub-chip').forEach(c => c.classList.remove('selected'));
+    selectedSubject = this.value.trim();
+  } else {
+    selectedSubject = null;
+  }
+  checkStartReady();
+});
+
+function checkStartReady() {
+  const btn = document.getElementById('startBtn');
+  if (selectedSubject) {
+    btn.classList.add('ready');
+  } else {
+    btn.classList.remove('ready');
+  }
+}
+
+document.getElementById('startBtn').onclick = function () {
+  if (!selectedSubject) return;
+  startSession(selectedSubject);
+  document.getElementById('startModal').classList.remove('show');
+};
+
+// ============================================================
+// START / END SESSION
+// ============================================================
+function startSession(subject) {
+  STATE.currentSubject = subject;
+  STATE.sessionActive = true;
+  STATE.sessionStart = Date.now();
+  STATE.sessionSeconds = 0;
+  STATE.focusSeconds = 0;
+  STATE.distractionSeconds = 0;
+  STATE.totalDistractions = 0;
+  STATE.distTypes = { phone: 0, away: 0, drowsy: 0, eyes: 0 };
+  STATE.distractionLog = [];
+  STATE.hourData = new Array(24).fill(0).map(() => ({ f: 0, d: 0 }));
+  STATE.currentSessionSegments = [];
+  STATE.currentSegmentStart = new Date();
+
+  document.getElementById('sessionDot').classList.add('live');
+  document.getElementById('sessionLabel').textContent = subject;
+  document.getElementById('currentSubject').textContent = '📚 ' + subject;
+  document.getElementById('statSubjectsSub').textContent = subject;
+  document.getElementById('switchSubBtn').style.display = 'flex';
+
+  startTimer();
+  STATE.studiedSubjects.add(subject);
+  document.getElementById('statSubjects').textContent = STATE.studiedSubjects.size;
+
+  addBotMsg(`🎯 Phiên học môn **${subject}** đã bắt đầu! Chúc bạn học tập hiệu quả. Tôi sẽ theo dõi và cảnh báo nếu bạn xao nhãng nhé!`);
+}
+
+// Save current segment (called on subject switch or session end)
+function closeCurrentSegment() {
+  if (!STATE.currentSubject || !STATE.currentSegmentStart) return null;
+  const endTime = new Date();
+  const startTime = STATE.currentSegmentStart;
+  const durSec = Math.round((endTime - startTime) / 1000);
+  const seg = {
+    subject: STATE.currentSubject,
+    startTime: fmtTimeHM(startTime),
+    endTime: fmtTimeHM(endTime),
+    duration: durSec,
+    color: CHART_COLORS[Object.keys(STATE.cameraSubjectTimes).indexOf(STATE.currentSubject) % CHART_COLORS.length] || CHART_COLORS[0],
+  };
+  STATE.currentSessionSegments.push(seg);
+  return seg;
+}
+
+function fmtTimeHM(d) {
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function fmtDateShort(d) {
+  return `${pad(d.getDate())}/${pad(d.getMonth()+1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function endSession() {
+  if (!STATE.sessionActive) return;
+  clearInterval(timerInterval);
+  STATE.sessionActive = false;
+
+  // Close last segment
+  const lastSeg = closeCurrentSegment();
+
+  // Accumulate subjectTimes for LAST subject from its segment
+  if (lastSeg && lastSeg.duration > 0) {
+    if (!STATE.subjectTimes[lastSeg.subject]) STATE.subjectTimes[lastSeg.subject] = 0;
+    STATE.subjectTimes[lastSeg.subject] += lastSeg.duration;
+  }
+
+  // Build full session group record — ALL segments belong to ONE phiên học
+  const sessionGroup = {
+    id: STATE.currentSessionGroupId,
+    date: fmtDateShort(new Date()),
+    totalDuration: STATE.sessionSeconds,
+    segments: STATE.currentSessionSegments,   // all segments (môn1, môn2, ...) in this session
+    distractions: STATE.totalDistractions,
+    focusPct: STATE.sessionSeconds > 0 ? Math.round(STATE.focusSeconds / STATE.sessionSeconds * 100) : 0,
+    tasks: STATE.tasks.filter(t => t.done).length + '/' + STATE.tasks.length,
+  };
+
+  STATE.allSavedSessions.push(sessionGroup);
+  localStorage.setItem('sm_full_sessions', JSON.stringify(STATE.allSavedSessions.slice(-30)));
+  localStorage.setItem('sm_subTimes', JSON.stringify(STATE.subjectTimes));
+
+  // Legacy save
+  STATE.sessions.push({
+    subject: [...new Set(STATE.currentSessionSegments.map(s => s.subject))].join(' + '),
+    duration: STATE.sessionSeconds,
+    distractions: STATE.totalDistractions,
+    focusPct: sessionGroup.focusPct,
+    date: sessionGroup.date,
+    tasks: sessionGroup.tasks,
+    segments: STATE.currentSessionSegments,
+  });
+  localStorage.setItem('sm_sessions', JSON.stringify(STATE.sessions.slice(-50)));
+
+  document.getElementById('switchSubBtn').style.display = 'none';
+  renderHistory();
+  updatePieChart();
+
+  document.getElementById('sessionDot').classList.remove('live');
+  document.getElementById('sessionLabel').textContent = 'Đã kết thúc';
+
+  showCompleteModal({ subject: STATE.currentSubject, duration: STATE.sessionSeconds, distractions: STATE.totalDistractions, focusPct: sessionGroup.focusPct }, sessionGroup);
+}
+
+// ============================================================
+// SWITCH SUBJECT
+// ============================================================
+let selectedSwitchSubject = null;
+
+document.getElementById('switchSubBtn').onclick = () => {
+  if (!STATE.sessionActive) return;
+  // Pre-highlight current subject in grid
+  document.querySelectorAll('#switchSubjectGrid .sub-chip').forEach(c => {
+    c.classList.toggle('selected', c.dataset.sub === STATE.currentSubject);
+  });
+  document.getElementById('switchCustomInp').value = '';
+  selectedSwitchSubject = null;
+  document.getElementById('switchConfirmBtn').classList.remove('ready');
+  document.getElementById('switchModalSub').textContent =
+    `Đang học: ${STATE.currentSubject} • Thời gian: ${fmt(STATE.sessionSeconds)} • Chọn môn tiếp theo`;
+  document.getElementById('switchModal').classList.add('show');
+};
+
+function selectSwitchSubject(el) {
+  document.querySelectorAll('#switchSubjectGrid .sub-chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedSwitchSubject = el.dataset.sub;
+  document.getElementById('switchCustomInp').value = '';
+  document.getElementById('switchConfirmBtn').classList.add('ready');
+}
+
+document.getElementById('switchCustomInp').addEventListener('input', function () {
+  if (this.value.trim()) {
+    document.querySelectorAll('#switchSubjectGrid .sub-chip').forEach(c => c.classList.remove('selected'));
+    selectedSwitchSubject = this.value.trim();
+    document.getElementById('switchConfirmBtn').classList.add('ready');
+  } else {
+    selectedSwitchSubject = null;
+    document.getElementById('switchConfirmBtn').classList.remove('ready');
+  }
+});
+
+document.getElementById('switchConfirmBtn').onclick = () => {
+  if (!selectedSwitchSubject) return;
+  if (selectedSwitchSubject === STATE.currentSubject) {
+    closeSwitchModal();
+    return;
+  }
+  doSwitchSubject(selectedSwitchSubject);
+  closeSwitchModal();
+};
+
+function closeSwitchModal() {
+  document.getElementById('switchModal').classList.remove('show');
+}
+
+function doSwitchSubject(newSubject) {
+  const oldSubject = STATE.currentSubject;
+
+  // Close and save current segment
+  const seg = closeCurrentSegment();
+
+  // Accumulate subjectTimes for the OLD subject (from its segment duration)
+  if (seg && seg.duration > 0) {
+    if (!STATE.subjectTimes[oldSubject]) STATE.subjectTimes[oldSubject] = 0;
+    STATE.subjectTimes[oldSubject] += seg.duration;
+  }
+
+  // Chat notification
+  addBotMsg(`🔄 Đổi sang **${newSubject}**. Đã học ${fmt(seg ? seg.duration : 0)} môn ${oldSubject}. Tiếp tục cố lên! 💪`);
+
+  // Switch subject
+  STATE.currentSubject = newSubject;
+  STATE.currentSegmentStart = new Date();
+  STATE.studiedSubjects.add(newSubject);
+
+  // Update header + badge
+  document.getElementById('sessionLabel').textContent = newSubject;
+  document.getElementById('currentSubject').textContent = '📚 ' + newSubject;
+  document.getElementById('statSubjectsSub').textContent = newSubject;
+  document.getElementById('statSubjects').textContent = STATE.studiedSubjects.size;
+
+  // Refresh live pie immediately
+  updateLivePieChart();
+
+  // Re-render history — renderHistory sẽ tự inject live preview nếu session đang chạy
+  renderHistory();
+}
+document.getElementById('doneBtn').onclick = () => {
+  if (!STATE.sessionActive) { alert('Chưa có phiên học nào đang chạy!'); return; }
+  endSession();
+};
+
+// ============================================================
+// COMPLETE MODAL
+// ============================================================
+async function showCompleteModal(session, sessionGroup) {
+  const motive = ENCOU[Math.floor(Math.random() * ENCOU.length)];
+  const doneTasks = STATE.tasks.filter(t => t.done).length;
+  const totalTasks = STATE.tasks.length;
+  const taskPct = totalTasks > 0 ? Math.round(doneTasks / totalTasks * 100) : 100;
+  const sg = sessionGroup || { segments: [], totalDuration: session.duration };
+  const subjects = [...new Set(sg.segments.map(s => s.subject))];
+
+  document.getElementById('cmMotive').textContent = motive;
+  document.getElementById('cmTitle').textContent =
+    subjects.length > 1 ? `Phiên học ${subjects.length} môn hoàn thành! 🎉` : 'Phiên học hoàn thành! 🎉';
+
+  const stats = [
+    { val: fmt(session.duration), lbl: 'Thời gian học' },
+    { val: session.focusPct + '%', lbl: 'Tập trung' },
+    { val: session.distractions, lbl: 'Xao nhãng' },
+    { val: taskPct + '%', lbl: 'Hoàn thành N.Vụ' },
+    { val: subjects.length || 1, lbl: 'Số môn học' },
+    { val: STATE.allSavedSessions.length, lbl: 'Tổng phiên' },
+  ];
+
+  document.getElementById('cmStats').innerHTML = stats.map(s => `
+    <div class="cm-stat">
+      <div class="cm-stat-val">${s.val}</div>
+      <div class="cm-stat-lbl">${s.lbl}</div>
+    </div>
+  `).join('');
+
+  // Show segments summary if multiple subjects
+  if (sg.segments.length > 1) {
+    const segSum = sg.segments.map((seg, i) =>
+      `<div style="display:flex;align-items:center;gap:6px;font-size:11px;margin-bottom:4px">
+        <div style="width:8px;height:8px;border-radius:50%;background:${CHART_COLORS[i%CHART_COLORS.length]};flex-shrink:0"></div>
+        <b>${seg.subject}</b>
+        <span style="color:var(--tx3);font-family:var(--mono);font-size:10px">${seg.startTime}→${seg.endTime}</span>
+        <span style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--p)">${fmt(seg.duration)}</span>
+      </div>`
+    ).join('');
+    document.getElementById('cmAiWrap').insertAdjacentHTML('beforebegin', `
+      <div style="margin-bottom:10px;background:rgba(99,102,241,.05);border:1px solid var(--bdr);border-radius:12px;padding:10px 12px">
+        <div style="font-size:11px;font-weight:700;color:var(--tx);margin-bottom:7px">📋 Chi tiết các môn học</div>
+        ${segSum}
+      </div>
+    `);
+  }
+
+  document.getElementById('completeModal').classList.add('show');
+  if (STATE.groqConnected) {
+    await generateSessionSummary(session, doneTasks, totalTasks, subjects);
+  } else {
+    document.getElementById('cmAiText').textContent = `📊 Tóm tắt: Bạn đã học ${fmt(session.duration)} với ${session.focusPct}% tập trung, ${session.distractions} lần xao nhãng. ${session.focusPct >= 70 ? 'Hiệu quả học tập tốt!' : 'Hãy cố gắng giảm xao nhãng trong phiên sau nhé!'}`;
+  }
+}
+
+async function generateSessionSummary(session, doneTasks, totalTasks, subjects) {
+  try {
+    const subList = subjects && subjects.length > 1 ? subjects.join(', ') : session.subject;
+    const prompt = `Bạn là trợ lý học tập thông minh StudyMind. Hãy phân tích phiên học này và đưa ra nhận xét + gợi ý ngắn gọn (4-5 câu):
+- Môn học: ${subList}
+- Thời gian: ${fmt(session.duration)}
+- Tỉ lệ tập trung: ${session.focusPct}%
+- Số lần xao nhãng: ${session.distractions}
+- Nhiệm vụ hoàn thành: ${doneTasks}/${totalTasks}
+- Phân loại xao nhãng: ${JSON.stringify(STATE.distTypes)}
+${subjects && subjects.length > 1 ? `- Học nhiều môn trong 1 phiên: ${subjects.join(' → ')}` : ''}
+Hãy nhận xét tiến độ, điểm cần cải thiện và 1-2 gợi ý cụ thể cho phiên sau. Viết bằng tiếng Việt, thân thiện và khích lệ.`;
+    const reply = await groqChat([{ role: 'user', content: prompt }]);
+    document.getElementById('cmAiText').textContent = reply;
+  } catch {
+    document.getElementById('cmAiText').textContent = 'Không thể tạo nhận xét AI. Vui lòng kiểm tra kết nối Groq.';
+  }
+}
+
+function closeCompleteModal() {
+  document.getElementById('completeModal').classList.remove('show');
+  // Remove injected segment summary if any
+  const injected = document.querySelector('.cm-box > div[style*="border-radius:12px"]');
+  if (injected) injected.remove();
+}
+
+function newSession() {
+  closeCompleteModal();
+  STATE.tasks = [];
+  renderTasks();
+  document.getElementById('distractionLog').innerHTML = `<div style="text-align:center;color:var(--tx3);font-size:11px;padding:20px 0">Chưa có xao nhãng nào 🎉</div>`;
+  document.getElementById('sessionTimer').textContent = '00:00:00';
+  selectedSubject = null;
+  document.querySelectorAll('.sub-chip').forEach(c => c.classList.remove('selected'));
+  document.getElementById('customSubInp').value = '';
+  checkStartReady();
+  // Reset live pie for new session if camera still on
+  STATE.cameraSubjectTimes = {};
+  STATE.currentSessionGroupId = 'sg_' + Date.now();
+  document.getElementById('startModal').classList.add('show');
+}
+
+// ============================================================
+// TASKS
+// ============================================================
+function renderTasks() {
+  const list = document.getElementById('taskList');
+  if (!STATE.tasks.length) {
+    list.innerHTML = `<div style="text-align:center;color:var(--tx3);font-size:11px;padding:12px 0">Thêm nhiệm vụ để bắt đầu học 📝</div>`;
+    document.getElementById('taskCountBadge').textContent = '0/0';
+    document.getElementById('taskProgressLbl').textContent = 'Tiến độ: 0/0 nhiệm vụ';
+    document.getElementById('taskProgressFill').style.width = '0%';
+    return;
+  }
+  const done = STATE.tasks.filter(t => t.done).length;
+  const total = STATE.tasks.length;
+  const pct = total > 0 ? Math.round(done / total * 100) : 0;
+  list.innerHTML = STATE.tasks.map((t, i) => `
+    <div class="task-item ${t.done ? 'done' : ''}" id="task-${i}">
+      <div class="task-cb ${t.done ? 'checked' : ''}" onclick="toggleTask(${i})">
+        ${t.done ? '✓' : ''}
+      </div>
+      <span class="t-text">${t.text}</span>
+      <span class="t-del" onclick="deleteTask(${i})">✕</span>
+    </div>
+  `).join('');
+  document.getElementById('taskCountBadge').textContent = `${done}/${total}`;
+  document.getElementById('taskProgressLbl').textContent = `Tiến độ: ${done}/${total} nhiệm vụ (${pct}%)`;
+  document.getElementById('taskProgressFill').style.width = pct + '%';
+}
+
+function addTask() {
+  const inp = document.getElementById('taskInp');
+  const text = inp.value.trim();
+  if (!text) return;
+  STATE.tasks.push({ text, done: false });
+  inp.value = '';
+  renderTasks();
+}
+
+function toggleTask(i) {
+  STATE.tasks[i].done = !STATE.tasks[i].done;
+  renderTasks();
+}
+
+function deleteTask(i) {
+  STATE.tasks.splice(i, 1);
+  renderTasks();
+}
+
+document.getElementById('addTaskBtn').onclick = addTask;
+document.getElementById('taskInp').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') addTask();
+});
+
+// ============================================================
+// GROQ AI
+// ============================================================
+document.getElementById('groqConnectBtn').onclick = connectGroq;
+
+function connectGroq() {
+  const key = document.getElementById('groqKeyInp').value.trim();
+  if (!key || !key.startsWith('gsk_')) {
+    document.getElementById('groqStatus').textContent = '❌ API key không hợp lệ (phải bắt đầu bằng gsk_)';
+    document.getElementById('groqStatus').className = 'groq-status err';
+    return;
+  }
+  STATE.groqKey = key;
+  localStorage.setItem('sm_groq', key);
+  STATE.groqConnected = true;
+  document.getElementById('groqStatus').textContent = '✅ Đã kết nối Groq AI';
+  document.getElementById('groqStatus').className = 'groq-status ok';
+  document.getElementById('groqStatusBadge').textContent = '✅ Đã kết nối';
+  document.getElementById('groqStatusBadge').style.cssText = 'background:rgba(16,185,129,.12);color:var(--green)';
+  document.getElementById('chatSendBtn').disabled = false;
+  document.getElementById('groqSetup').style.display = 'none';
+  document.getElementById('apiGuideBar').style.display = 'none';
+  addBotMsg('🎉 Đã kết nối Groq AI thành công! Tôi sẵn sàng hỗ trợ bạn học tập. Hãy đặt câu hỏi hoặc nhấn các nút gợi ý bên dưới!');
+}
+
+// Init from stored key
+if (STATE.groqKey) {
+  document.getElementById('groqKeyInp').value = STATE.groqKey;
+  STATE.groqConnected = true;
+  document.getElementById('groqStatus').textContent = '✅ Đã kết nối Groq AI';
+  document.getElementById('groqStatus').className = 'groq-status ok';
+  document.getElementById('groqStatusBadge').textContent = '✅ Đã kết nối';
+  document.getElementById('groqStatusBadge').style.cssText = 'background:rgba(16,185,129,.12);color:var(--green)';
+  document.getElementById('chatSendBtn').disabled = false;
+}
+
+async function groqChat(messages) {
+  const systemMsg = {
+    role: 'system',
+    content: `Bạn là StudyMind AI — trợ lý học tập thông minh. 
+Dữ liệu phiên học hiện tại: Môn=${STATE.currentSubject||'Chưa chọn'}, Thời gian=${fmt(STATE.sessionSeconds)}, Tập trung=${STATE.sessionSeconds>0?Math.round(STATE.focusSeconds/STATE.sessionSeconds*100):0}%, Xao nhãng=${STATE.totalDistractions} lần.
+Hãy trả lời ngắn gọn, thân thiện, bằng tiếng Việt. Khích lệ học sinh và đưa ra gợi ý thực tế.`
+  };
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${STATE.groqKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile',
+      messages: [systemMsg, ...messages],
+      max_tokens: 400,
+      temperature: 0.7,
+    }),
+  });
+  if (!res.ok) throw new Error(`Groq error: ${res.status}`);
+  const data = await res.json();
+  return data.choices[0].message.content;
+}
+
+function addBotMsg(text, isWarn = false) {
+  const el = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg bot';
+  div.innerHTML = `
+    <div class="chat-av">🤖</div>
+    <div>
+      <div class="chat-bubble${isWarn ? ' warn' : ''}">${text}</div>
+      <div class="chat-time">${now()}</div>
+    </div>
+  `;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function addUserMsg(text) {
+  const el = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg user';
+  div.innerHTML = `
+    <div class="chat-av">👤</div>
+    <div>
+      <div class="chat-bubble">${text}</div>
+      <div class="chat-time">${now()}</div>
+    </div>
+  `;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function showTyping() {
+  const el = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg bot'; div.id = 'typingIndicator';
+  div.innerHTML = `<div class="chat-av">🤖</div><div class="chat-bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+  el.appendChild(div); el.scrollTop = el.scrollHeight;
+}
+
+function hideTyping() {
+  const el = document.getElementById('typingIndicator');
+  if (el) el.remove();
+}
+
+const chatHistory = [];
+
+async function sendChat(text) {
+  if (!text.trim() || !STATE.groqConnected) return;
+  addUserMsg(text);
+  chatHistory.push({ role: 'user', content: text });
+  document.getElementById('chatSendBtn').disabled = true;
+  showTyping();
+  try {
+    const reply = await groqChat(chatHistory.slice(-8));
+    hideTyping();
+    addBotMsg(reply);
+    chatHistory.push({ role: 'assistant', content: reply });
+  } catch (e) {
+    hideTyping();
+    addBotMsg('❌ Lỗi kết nối Groq: ' + e.message, true);
+  }
+  document.getElementById('chatSendBtn').disabled = false;
+}
+
+async function autoWarnAI() {
+  if (!STATE.groqConnected || !STATE.sessionActive) return;
+  const msg = `Cảnh báo tự động: học sinh đã bị xao nhãng ${STATE.totalDistractions} lần trong phiên học môn ${STATE.currentSubject} (${fmt(STATE.sessionSeconds)}). Hãy đưa ra 1 lời nhắc nhở ngắn gọn và tích cực để giúp họ tập trung lại.`;
+  try {
+    const reply = await groqChat([{ role: 'user', content: msg }]);
+    addBotMsg('⚠️ ' + reply, true);
+  } catch {}
+}
+
+async function quickChat(text) {
+  if (!STATE.groqConnected) { addBotMsg('⚠️ Vui lòng kết nối Groq API trước!', true); return; }
+  document.getElementById('chatInp').value = text;
+  await sendChat(text);
+  document.getElementById('chatInp').value = '';
+}
+
+document.getElementById('chatSendBtn').onclick = async () => {
+  const ta = document.getElementById('chatInp');
+  await sendChat(ta.value);
+  ta.value = '';
+  ta.style.height = 'auto';
+};
+
+document.getElementById('chatInp').addEventListener('keydown', async (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    const ta = document.getElementById('chatInp');
+    await sendChat(ta.value);
+    ta.value = '';
+    ta.style.height = 'auto';
+  }
+});
+
+document.getElementById('chatInp').addEventListener('input', function () {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 90) + 'px';
+});
+
+// ============================================================
+// INIT
+// ============================================================
+document.getElementById('initTime').textContent = now();
+initHourChart();
+initPieChart();
+renderHistory();
+// Show pie from subjectTimes if any saved history
+if (Object.keys(STATE.subjectTimes).length > 0) updatePieChart();
+
+// Restore groq setup visibility
+if (STATE.groqConnected) {
+  document.getElementById('groqSetup').style.display = 'none';
+  document.getElementById('apiGuideBar').style.display = 'none';
+  const fab = document.getElementById('agbFab');
+  if (fab) fab.style.display = 'none';
+}
+
+// ============================================================
+// API GUIDE MODAL (mobile FAB)
+// ============================================================
+function openApiGuideModal() {
+  document.getElementById('agbModalOverlay').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+function closeApiGuideModal(e) {
+  // Đóng khi click overlay (không phải sheet bên trong)
+  if (e && e.target !== document.getElementById('agbModalOverlay') && e.type !== 'click') return;
+  if (e && e.currentTarget === document.getElementById('agbModalOverlay') && e.target !== e.currentTarget) return;
+  document.getElementById('agbModalOverlay').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+// Ẩn FAB khi Groq kết nối thành công
+const _origConnectGroq = connectGroq;
+// Patch connectGroq để ẩn FAB sau khi kết nối
+document.getElementById('groqConnectBtn').addEventListener('click', () => {
+  setTimeout(() => {
+    if (STATE.groqConnected) {
+      const fab = document.getElementById('agbFab');
+      if (fab) fab.style.display = 'none';
+      document.getElementById('apiGuideBar').style.display = 'none';
+    }
+  }, 100);
+});
+
+console.log('🧠 StudyMind loaded successfully');
+</script>
+</body>
+</html>
